@@ -1,0 +1,18 @@
+{
+  "name": "DompetKu — Tracker Keuangan",
+  "short_name": "DompetKu",
+  "description": "Aplikasi pencatat transaksi, sumber dana, kategori, dan dashboard keuangan pribadi.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#059669",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

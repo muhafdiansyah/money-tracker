@@ -1,0 +1,30 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { SetupRequired } from "@/components/SetupRequired";
+import { AppShell } from "@/components/AppShell";
+
+// Pastikan route terautentikasi tidak pernah di-cache secara statis/ISR
+export const dynamic = "force-dynamic";
+
+export default async function AuthenticatedLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  if (!isSupabaseConfigured()) {
+    return <SetupRequired />;
+  }
+
+  const supabase = await createClient();
+  // Gunakan getUser() di layout terproteksi untuk memverifikasi sesi aktif terhadap server Auth
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login");
+  }
+
+  return <AppShell userEmail={user.email ?? ""}>{children}</AppShell>;
+}
