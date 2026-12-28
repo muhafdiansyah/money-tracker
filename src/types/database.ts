@@ -39,6 +39,7 @@ export interface Transaction {
   account_id: string;
   to_account_id: string | null;
   note: string;
+  is_incidental?: boolean;
   created_at: string;
 }
 

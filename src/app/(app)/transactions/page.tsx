@@ -33,6 +33,9 @@ export default function TransactionsPage() {
   const [month, setMonth] = useState<string>(getCurrentMonthISO());
   const [categoryId, setCategoryId] = useState<string>("");
   const [typeFilter, setTypeFilter] = useState<"ALL" | TransactionType>("ALL");
+  const [incidentalFilter, setIncidentalFilter] = useState<
+    "ALL" | "ROUTINE" | "INCIDENTAL"
+  >("ALL");
   const [search, setSearch] = useState("");
   const [rawTransactions, setRawTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -97,6 +100,8 @@ export default function TransactionsPage() {
         category: tx.category_id ? categoryMap.get(tx.category_id) ?? null : null,
       }))
       .filter((tx) => {
+        if (incidentalFilter === "ROUTINE" && tx.is_incidental) return false;
+        if (incidentalFilter === "INCIDENTAL" && !tx.is_incidental) return false;
         if (!q) return true;
         const haystack = [
           tx.note,
@@ -108,7 +113,7 @@ export default function TransactionsPage() {
           .toLowerCase();
         return haystack.includes(q);
       });
-  }, [rawTransactions, accountMap, categoryMap, search]);
+  }, [rawTransactions, accountMap, categoryMap, search, incidentalFilter]);
 
   const totals = useMemo(() => {
     let income = 0;
@@ -185,32 +190,59 @@ export default function TransactionsPage() {
 
       {/* Filter Tipe + Search */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
-          {(
-            [
-              { value: "ALL", label: "Semua" },
-              { value: "EXPENSE", label: "Pengeluaran" },
-              { value: "INCOME", label: "Pemasukan" },
-              { value: "TRANSFER", label: "Transfer" },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              onClick={() => setTypeFilter(item.value)}
-              className={`h-8 rounded-md px-3.5 font-semibold transition-colors ${
-                typeFilter === item.value
-                  ? item.value === "EXPENSE"
-                    ? "bg-[var(--color-expense-bg)] text-[var(--color-expense)]"
-                    : item.value === "INCOME"
-                      ? "bg-[var(--color-income-bg)] text-[var(--color-income)]"
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+            {(
+              [
+                { value: "ALL", label: "Semua" },
+                { value: "EXPENSE", label: "Pengeluaran" },
+                { value: "INCOME", label: "Pemasukan" },
+                { value: "TRANSFER", label: "Transfer" },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => setTypeFilter(item.value)}
+                className={`h-8 rounded-md px-3.5 font-semibold transition-colors ${
+                  typeFilter === item.value
+                    ? item.value === "EXPENSE"
+                      ? "bg-[var(--color-expense-bg)] text-[var(--color-expense)]"
+                      : item.value === "INCOME"
+                        ? "bg-[var(--color-income-bg)] text-[var(--color-income)]"
+                        : "bg-[#3B82F6]/15 text-[#3B82F6]"
+                    : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+            {(
+              [
+                { value: "ALL", label: "Semua Sifat" },
+                { value: "ROUTINE", label: "Rutin" },
+                { value: "INCIDENTAL", label: "Insidental" },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => setIncidentalFilter(item.value)}
+                className={`h-8 rounded-md px-2.5 font-semibold transition-colors ${
+                  incidentalFilter === item.value
+                    ? item.value === "INCIDENTAL"
+                      ? "bg-amber-500/15 text-amber-500"
                       : "bg-[#3B82F6]/15 text-[#3B82F6]"
-                  : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+                    : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="relative sm:w-72">
@@ -365,9 +397,16 @@ export default function TransactionsPage() {
                           </span>
                         )}
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-[var(--color-text-primary)]">
-                            {title}
-                          </p>
+                          <div className="flex items-center gap-2">
+                            <p className="truncate text-sm font-medium text-[var(--color-text-primary)]">
+                              {title}
+                            </p>
+                            {tx.is_incidental && (
+                              <span className="shrink-0 rounded-full border border-amber-500/35 bg-amber-500/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-500">
+                                Insidental
+                              </span>
+                            )}
+                          </div>
                           <p className="truncate font-mono text-[11px] text-[var(--color-text-secondary)]">
                             {subtitle}
                           </p>

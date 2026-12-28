@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
+  AlertTriangle,
   ArrowLeftRight,
   ArrowRight,
   BarChart3,
@@ -12,14 +13,16 @@ import {
   EyeOff,
   Landmark,
   Layers,
+  Loader2,
+  Pencil,
   Plus,
+  Target,
   TrendingDown,
   TrendingUp,
   Wallet,
+  X,
 } from "lucide-react";
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -32,14 +35,15 @@ import { createClient } from "@/lib/supabase/client";
 import { useAppData } from "@/components/AppShell";
 import { useTheme } from "@/components/ThemeProvider";
 import { MonthCategoryFilter } from "@/components/MonthCategoryFilter";
-import { computeMonthlyTrends } from "@/lib/finance";
 import {
   formatCompactIDR,
+  formatCurrencyInput,
   formatIDR,
   formatMonthLabel,
   formatShortDate,
   getCurrentMonthISO,
   getMonthDateRange,
+  parseCurrencyInput,
 } from "@/lib/format";
 import { DynamicIcon } from "@/lib/icons";
 import {
@@ -62,9 +66,9 @@ export default function DashboardPage() {
   const {
     accounts,
     categories,
-    allTransactions,
-    loadingMeta,
     dataVersion,
+    monthlyBudget,
+    updateMonthlyBudget,
     showBalance,
     toggleShowBalance,
     openTransactionModal,
@@ -76,7 +80,6 @@ export default function DashboardPage() {
     () => ({
       income: isDark ? "#22c55e" : "#16a34a",
       expense: isDark ? "#ef4444" : "#dc2626",
-      balance: isDark ? "#3b82f6" : "#2563eb",
       grid: isDark ? "rgba(122,124,130,0.18)" : "rgba(15,23,42,0.08)",
       tick: isDark ? "#A1A1AA" : "#64748b",
       cursor: isDark ? "rgba(59,130,246,0.08)" : "rgba(15,23,42,0.04)",
@@ -90,9 +93,13 @@ export default function DashboardPage() {
   const [month, setMonth] = useState<string>(getCurrentMonthISO());
   const [categoryId, setCategoryId] = useState<string>("");
   const [breakdownType, setBreakdownType] = useState<CategoryType>("EXPENSE");
-  const [trendRange, setTrendRange] = useState<6 | 12>(6);
   const [rawTransactions, setRawTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const [budgetModalOpen, setBudgetModalOpen] = useState(false);
+  const [draftBudget, setDraftBudget] = useState(0);
+  const [savingBudget, setSavingBudget] = useState(false);
+  const [budgetError, setBudgetError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -167,15 +174,37 @@ export default function DashboardPage() {
 
   const kpi = useMemo(() => {
     let income = 0;
-    let expense = 0;
+    let routineExpense = 0;
+    let incidentalExpense = 0;
     for (const tx of transactions) {
       if (tx.type === "INCOME") income += tx.amount;
-      else if (tx.type === "EXPENSE") expense += tx.amount;
+      else if (tx.type === "EXPENSE") {
+        if (tx.is_incidental) incidentalExpense += tx.amount;
+        else routineExpense += tx.amount;
+      }
     }
-    const net = income - expense;
+    const totalExpense = routineExpense + incidentalExpense;
+    const net = income - totalExpense;
     const savingsRate = income > 0 ? Math.round((net / income) * 100) : null;
-    return { income, expense, net, savingsRate };
+    return {
+      income,
+      routineExpense,
+      incidentalExpense,
+      totalExpense,
+      net,
+      savingsRate,
+    };
   }, [transactions]);
+
+  const budgetProgress = useMemo(() => {
+    if (monthlyBudget <= 0 || month === "ALL") return null;
+    const used = kpi.routineExpense;
+    const percent = Math.round((used / monthlyBudget) * 100);
+    const overBy = used - monthlyBudget;
+    const status: "safe" | "warning" | "over" =
+      used > monthlyBudget ? "over" : percent >= 80 ? "warning" : "safe";
+    return { used, percent, overBy, status };
+  }, [monthlyBudget, kpi.routineExpense, month]);
 
   const categoryBreakdown = useMemo(() => {
     const map = new Map<
@@ -241,17 +270,32 @@ export default function DashboardPage() {
     return Array.from(map.values()).sort((a, b) => a.key.localeCompare(b.key));
   }, [transactions, month]);
 
-  const monthlyTrends = useMemo(() => {
-    const anchor = month === "ALL" ? getCurrentMonthISO() : month;
-    return computeMonthlyTrends(accounts, allTransactions, anchor, trendRange);
-  }, [accounts, allTransactions, month, trendRange]);
-
-  const latestMonthly = monthlyTrends[monthlyTrends.length - 1];
-
   const recentTransactions = useMemo(
     () => transactions.slice(0, 7),
     [transactions]
   );
+
+  function openBudgetModal() {
+    setDraftBudget(monthlyBudget);
+    setBudgetError(null);
+    setBudgetModalOpen(true);
+  }
+
+  async function handleSaveBudget(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingBudget(true);
+    setBudgetError(null);
+    try {
+      await updateMonthlyBudget(draftBudget);
+      setBudgetModalOpen(false);
+    } catch (err) {
+      setBudgetError(
+        err instanceof Error ? err.message : "Gagal menyimpan target"
+      );
+    } finally {
+      setSavingBudget(false);
+    }
+  }
 
   return (
     <div className="animate-tactile-in space-y-6">
@@ -268,14 +312,23 @@ export default function DashboardPage() {
             Ringkasan
           </h1>
         </div>
-        <button
-          type="button"
-          onClick={() => openTransactionModal(null)}
-          className="hidden h-10 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:translate-y-px sm:inline-flex"
-        >
-          <Plus className="h-4 w-4" strokeWidth={1.75} />
-          Catat Transaksi
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/trends"
+            className="hidden h-10 items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3.5 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6] sm:inline-flex"
+          >
+            Lihat Tren
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.6} />
+          </Link>
+          <button
+            type="button"
+            onClick={() => openTransactionModal(null)}
+            className="hidden h-10 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:translate-y-px sm:inline-flex"
+          >
+            <Plus className="h-4 w-4" strokeWidth={1.75} />
+            Catat Transaksi
+          </button>
+        </div>
       </div>
 
       {/* Filter Bar */}
@@ -286,6 +339,63 @@ export default function DashboardPage() {
         onCategoryChange={setCategoryId}
         categories={categories}
       />
+
+      {/* Alert Target Pengeluaran Melebihi Batas */}
+      {budgetProgress && budgetProgress.status === "over" && (
+        <div className="flex items-start justify-between gap-3 rounded-xl border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] p-4">
+          <div className="flex items-start gap-3">
+            <AlertTriangle
+              className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-expense)]"
+              strokeWidth={1.8}
+            />
+            <div>
+              <p className="text-sm font-semibold text-[var(--color-expense)]">
+                Pengeluaran rutin melebihi target bulanan
+              </p>
+              <p className="mt-0.5 font-mono text-xs text-[var(--color-text-primary)]">
+                Terpakai {formatIDR(budgetProgress.used)} dari target{" "}
+                {formatIDR(monthlyBudget)} (melebihi{" "}
+                {formatIDR(budgetProgress.overBy)} / {budgetProgress.percent}%)
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={openBudgetModal}
+            className="shrink-0 rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-card-top)] px-3 py-1.5 text-xs font-medium text-[var(--color-expense)] transition-colors hover:opacity-90"
+          >
+            Ubah Target
+          </button>
+        </div>
+      )}
+
+      {/* Alert Mendekati Target (>= 80%) */}
+      {budgetProgress && budgetProgress.status === "warning" && (
+        <div className="flex items-start justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 p-4">
+          <div className="flex items-start gap-3">
+            <AlertTriangle
+              className="mt-0.5 h-5 w-5 shrink-0 text-amber-500"
+              strokeWidth={1.8}
+            />
+            <div>
+              <p className="text-sm font-semibold text-amber-500">
+                Pengeluaran rutin mendekati target ({budgetProgress.percent}%)
+              </p>
+              <p className="mt-0.5 font-mono text-xs text-[var(--color-text-primary)]">
+                Sisa anggaran {formatIDR(monthlyBudget - budgetProgress.used)}{" "}
+                dari target {formatIDR(monthlyBudget)}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={openBudgetModal}
+            className="shrink-0 rounded-lg border border-amber-500/35 bg-[var(--color-card-top)] px-3 py-1.5 text-xs font-medium text-amber-500 transition-colors hover:opacity-90"
+          >
+            Ubah Target
+          </button>
+        </div>
+      )}
 
       {/* Tactile Bento KPI Grid */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -336,16 +446,18 @@ export default function DashboardPage() {
 
         <div className="tactile-card p-6 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-expense-border)]">
           <div className="flex items-center justify-between">
-            <span className="tactile-label">Pengeluaran</span>
+            <span className="tactile-label">Pengeluaran Rutin</span>
             <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] text-[var(--color-expense)]">
               <TrendingDown className="h-4 w-4" strokeWidth={1.6} />
             </span>
           </div>
           <p className="tabular-nums mt-4 text-[20px] font-medium leading-none text-[var(--color-expense)] sm:text-[24px]">
-            {formatIDR(kpi.expense)}
+            {formatIDR(kpi.routineExpense)}
           </p>
           <p className="mt-2 truncate font-mono text-xs text-[var(--color-text-secondary)]">
-            {formatMonthLabel(month)}
+            {kpi.incidentalExpense > 0
+              ? `+ Insidental ${formatIDR(kpi.incidentalExpense)}`
+              : formatMonthLabel(month)}
           </p>
         </div>
 
@@ -374,351 +486,62 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* 3 Grafik Tren Bulanan: Pengeluaran, Pemasukan, Jumlah Saldo */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <span className="tactile-label">Tren Bulanan</span>
-            <h2 className="mt-0.5 text-lg font-medium text-[var(--color-text-primary)]">
-              Perkembangan {trendRange} bulan terakhir
-            </h2>
-          </div>
-          <div className="flex rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-0.5 font-mono text-[11px]">
+      {/* Widget Target Pengeluaran Bulanan */}
+      {month !== "ALL" && (
+        <section className="tactile-card p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[#3B82F6]">
+                <Target className="h-4 w-4" strokeWidth={1.6} />
+              </span>
+              <div>
+                <p className="text-sm font-medium text-[var(--color-text-primary)]">
+                  Target Pengeluaran Rutin Bulanan
+                </p>
+                <p className="font-mono text-xs text-[var(--color-text-secondary)]">
+                  {monthlyBudget > 0
+                    ? `${formatIDR(kpi.routineExpense)} / ${formatIDR(monthlyBudget)} (tidak termasuk pengeluaran insidental)`
+                    : "Belum diatur — tetapkan batas pengeluaran rutin agar mendapat peringatan"}
+                </p>
+              </div>
+            </div>
+
             <button
               type="button"
-              onClick={() => setTrendRange(6)}
-              className={`rounded-md px-3 py-1 font-semibold transition-colors ${
-                trendRange === 6
-                  ? "bg-[#3B82F6]/15 text-[#3B82F6]"
-                  : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-              }`}
+              onClick={openBudgetModal}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-primary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6]"
             >
-              6B
-            </button>
-            <button
-              type="button"
-              onClick={() => setTrendRange(12)}
-              className={`rounded-md px-3 py-1 font-semibold transition-colors ${
-                trendRange === 12
-                  ? "bg-[#3B82F6]/15 text-[#3B82F6]"
-                  : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-              }`}
-            >
-              12B
+              <Pencil className="h-3.5 w-3.5" strokeWidth={1.6} />
+              {monthlyBudget > 0 ? "Edit Target" : "Atur Target"}
             </button>
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          {/* Tren Pengeluaran */}
-          <section className="tactile-card p-5">
-            <div className="mb-4 flex items-start justify-between gap-2">
-              <div>
-                <span className="tactile-label">Tren Pengeluaran</span>
-                <p className="tabular-nums mt-1.5 font-mono text-lg font-semibold text-[var(--color-expense)]">
-                  {formatIDR(latestMonthly?.expense ?? 0)}
-                </p>
+          {budgetProgress && (
+            <div className="mt-4 space-y-1.5">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--color-nested)]">
+                <div
+                  className={`h-full rounded-full transition-[width] duration-300 ${
+                    budgetProgress.status === "over"
+                      ? "bg-[var(--color-expense)]"
+                      : budgetProgress.status === "warning"
+                        ? "bg-amber-500"
+                        : "bg-[var(--color-income)]"
+                  }`}
+                  style={{ width: `${Math.min(100, budgetProgress.percent)}%` }}
+                />
               </div>
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] text-[var(--color-expense)]">
-                <TrendingDown className="h-4 w-4" strokeWidth={1.6} />
-              </span>
+              <div className="flex items-center justify-between font-mono text-[11px] text-[var(--color-text-secondary)]">
+                <span>{budgetProgress.percent}% terpakai</span>
+                <span>
+                  {budgetProgress.overBy > 0
+                    ? `Lebih ${formatIDR(budgetProgress.overBy)}`
+                    : `Sisa ${formatIDR(monthlyBudget - budgetProgress.used)}`}
+                </span>
+              </div>
             </div>
-
-            {loadingMeta ? (
-              <div className="h-44 animate-pulse rounded-lg bg-[var(--color-nested)]" />
-            ) : (
-              <div className="h-44 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={monthlyTrends}
-                    margin={{ top: 6, right: 4, left: -14, bottom: 0 }}
-                  >
-                    <defs>
-                      <linearGradient
-                        id="gradExpense"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor={chartColors.expense}
-                          stopOpacity={0.28}
-                        />
-                        <stop
-                          offset="100%"
-                          stopColor={chartColors.expense}
-                          stopOpacity={0.02}
-                        />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid
-                      strokeDasharray="2 4"
-                      vertical={false}
-                      stroke={chartColors.grid}
-                    />
-                    <XAxis
-                      dataKey="label"
-                      tick={{
-                        fontSize: 10,
-                        fill: chartColors.tick,
-                        fontFamily: "var(--font-mono)",
-                      }}
-                      axisLine={false}
-                      tickLine={false}
-                      dy={4}
-                    />
-                    <YAxis
-                      tickFormatter={(v) => formatCompactIDR(Number(v))}
-                      tick={{
-                        fontSize: 10,
-                        fill: chartColors.tick,
-                        fontFamily: "var(--font-mono)",
-                      }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <Tooltip
-                      formatter={(value) => [
-                        formatIDR(Number(value)),
-                        "Pengeluaran",
-                      ]}
-                      labelFormatter={(_label, payload) =>
-                        payload?.[0]?.payload?.fullLabel ?? _label
-                      }
-                      contentStyle={{
-                        backgroundColor: chartColors.tooltipBg,
-                        borderRadius: "10px",
-                        border: `1px solid ${chartColors.tooltipBorder}`,
-                        fontSize: "12px",
-                        fontFamily: "var(--font-mono)",
-                        color: chartColors.tooltipText,
-                      }}
-                      labelStyle={{ color: chartColors.tick }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="expense"
-                      stroke={chartColors.expense}
-                      strokeWidth={2}
-                      fill="url(#gradExpense)"
-                      dot={{ r: 2.5, fill: chartColors.expense, strokeWidth: 0 }}
-                      activeDot={{ r: 4, fill: chartColors.expense }}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </section>
-
-          {/* Tren Pemasukan */}
-          <section className="tactile-card p-5">
-            <div className="mb-4 flex items-start justify-between gap-2">
-              <div>
-                <span className="tactile-label">Tren Pemasukan</span>
-                <p className="tabular-nums mt-1.5 font-mono text-lg font-semibold text-[var(--color-income)]">
-                  {formatIDR(latestMonthly?.income ?? 0)}
-                </p>
-              </div>
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-income-border)] bg-[var(--color-income-bg)] text-[var(--color-income)]">
-                <TrendingUp className="h-4 w-4" strokeWidth={1.6} />
-              </span>
-            </div>
-
-            {loadingMeta ? (
-              <div className="h-44 animate-pulse rounded-lg bg-[var(--color-nested)]" />
-            ) : (
-              <div className="h-44 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={monthlyTrends}
-                    margin={{ top: 6, right: 4, left: -14, bottom: 0 }}
-                  >
-                    <defs>
-                      <linearGradient
-                        id="gradIncome"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor={chartColors.income}
-                          stopOpacity={0.28}
-                        />
-                        <stop
-                          offset="100%"
-                          stopColor={chartColors.income}
-                          stopOpacity={0.02}
-                        />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid
-                      strokeDasharray="2 4"
-                      vertical={false}
-                      stroke={chartColors.grid}
-                    />
-                    <XAxis
-                      dataKey="label"
-                      tick={{
-                        fontSize: 10,
-                        fill: chartColors.tick,
-                        fontFamily: "var(--font-mono)",
-                      }}
-                      axisLine={false}
-                      tickLine={false}
-                      dy={4}
-                    />
-                    <YAxis
-                      tickFormatter={(v) => formatCompactIDR(Number(v))}
-                      tick={{
-                        fontSize: 10,
-                        fill: chartColors.tick,
-                        fontFamily: "var(--font-mono)",
-                      }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <Tooltip
-                      formatter={(value) => [
-                        formatIDR(Number(value)),
-                        "Pemasukan",
-                      ]}
-                      labelFormatter={(_label, payload) =>
-                        payload?.[0]?.payload?.fullLabel ?? _label
-                      }
-                      contentStyle={{
-                        backgroundColor: chartColors.tooltipBg,
-                        borderRadius: "10px",
-                        border: `1px solid ${chartColors.tooltipBorder}`,
-                        fontSize: "12px",
-                        fontFamily: "var(--font-mono)",
-                        color: chartColors.tooltipText,
-                      }}
-                      labelStyle={{ color: chartColors.tick }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="income"
-                      stroke={chartColors.income}
-                      strokeWidth={2}
-                      fill="url(#gradIncome)"
-                      dot={{ r: 2.5, fill: chartColors.income, strokeWidth: 0 }}
-                      activeDot={{ r: 4, fill: chartColors.income }}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </section>
-
-          {/* Tren Jumlah Saldo */}
-          <section className="tactile-card p-5">
-            <div className="mb-4 flex items-start justify-between gap-2">
-              <div>
-                <span className="tactile-label">Tren Jumlah Saldo</span>
-                <p className="tabular-nums mt-1.5 font-mono text-lg font-semibold text-[#3B82F6]">
-                  {showBalance
-                    ? formatIDR(latestMonthly?.balance ?? totalAssets)
-                    : "Rp ••••••"}
-                </p>
-              </div>
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#3B82F6]/25 bg-[#3B82F6]/12 text-[#3B82F6]">
-                <Wallet className="h-4 w-4" strokeWidth={1.6} />
-              </span>
-            </div>
-
-            {loadingMeta ? (
-              <div className="h-44 animate-pulse rounded-lg bg-[var(--color-nested)]" />
-            ) : (
-              <div className="h-44 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={monthlyTrends}
-                    margin={{ top: 6, right: 4, left: -14, bottom: 0 }}
-                  >
-                    <defs>
-                      <linearGradient
-                        id="gradBalance"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor={chartColors.balance}
-                          stopOpacity={0.28}
-                        />
-                        <stop
-                          offset="100%"
-                          stopColor={chartColors.balance}
-                          stopOpacity={0.02}
-                        />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid
-                      strokeDasharray="2 4"
-                      vertical={false}
-                      stroke={chartColors.grid}
-                    />
-                    <XAxis
-                      dataKey="label"
-                      tick={{
-                        fontSize: 10,
-                        fill: chartColors.tick,
-                        fontFamily: "var(--font-mono)",
-                      }}
-                      axisLine={false}
-                      tickLine={false}
-                      dy={4}
-                    />
-                    <YAxis
-                      tickFormatter={(v) => formatCompactIDR(Number(v))}
-                      tick={{
-                        fontSize: 10,
-                        fill: chartColors.tick,
-                        fontFamily: "var(--font-mono)",
-                      }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <Tooltip
-                      formatter={(value) => [
-                        formatIDR(Number(value)),
-                        "Total Saldo",
-                      ]}
-                      labelFormatter={(_label, payload) =>
-                        payload?.[0]?.payload?.fullLabel ?? _label
-                      }
-                      contentStyle={{
-                        backgroundColor: chartColors.tooltipBg,
-                        borderRadius: "10px",
-                        border: `1px solid ${chartColors.tooltipBorder}`,
-                        fontSize: "12px",
-                        fontFamily: "var(--font-mono)",
-                        color: chartColors.tooltipText,
-                      }}
-                      labelStyle={{ color: chartColors.tick }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="balance"
-                      stroke={chartColors.balance}
-                      strokeWidth={2}
-                      fill="url(#gradBalance)"
-                      dot={{ r: 2.5, fill: chartColors.balance, strokeWidth: 0 }}
-                      activeDot={{ r: 4, fill: chartColors.balance }}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </section>
-        </div>
-      </div>
+          )}
+        </section>
+      )}
 
       {/* Main Analytics Panel + Category Breakdown */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -730,9 +553,9 @@ export default function DashboardPage() {
                 <BarChart3 className="h-4 w-4" strokeWidth={1.6} />
               </span>
               <div>
-                <span className="tactile-label">Telemetry</span>
+                <span className="tactile-label">Arus Kas Bulan Ini</span>
                 <h2 className="mt-0.5 text-lg font-medium text-[var(--color-text-primary)]">
-                  Arus kas
+                  {formatMonthLabel(month)}
                 </h2>
               </div>
             </div>
@@ -933,7 +756,7 @@ export default function DashboardPage() {
         </section>
       </div>
 
-      {/* Bottom Bento: Nodes (Accounts) & Recent Feed */}
+      {/* Bottom Bento: Sumber Dana & Transaksi Terbaru */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Accounts */}
         <section className="tactile-card p-6 lg:col-span-5">
@@ -943,8 +766,7 @@ export default function DashboardPage() {
                 <Landmark className="h-4 w-4" strokeWidth={1.6} />
               </span>
               <div>
-                <span className="tactile-label">Nodes</span>
-                <h2 className="mt-0.5 text-lg font-medium text-[var(--color-text-primary)]">
+                <h2 className="text-lg font-medium text-[var(--color-text-primary)]">
                   Sumber dana
                 </h2>
               </div>
@@ -1016,8 +838,7 @@ export default function DashboardPage() {
                 <Clock className="h-4 w-4" strokeWidth={1.6} />
               </span>
               <div>
-                <span className="tactile-label">Stream</span>
-                <h2 className="mt-0.5 text-lg font-medium text-[var(--color-text-primary)]">
+                <h2 className="text-lg font-medium text-[var(--color-text-primary)]">
                   Transaksi terbaru
                 </h2>
               </div>
@@ -1096,9 +917,16 @@ export default function DashboardPage() {
                         </span>
                       )}
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-[var(--color-text-primary)]">
-                          {title}
-                        </p>
+                        <div className="flex items-center gap-2">
+                          <p className="truncate text-sm font-medium text-[var(--color-text-primary)]">
+                            {title}
+                          </p>
+                          {tx.is_incidental && (
+                            <span className="shrink-0 rounded-full border border-amber-500/35 bg-amber-500/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-500">
+                              Insidental
+                            </span>
+                          )}
+                        </div>
                         <p className="truncate font-mono text-[11px] text-[var(--color-text-secondary)]">
                           {subtitle}
                         </p>
@@ -1124,6 +952,80 @@ export default function DashboardPage() {
           )}
         </section>
       </div>
+
+      {/* Modal Atur Target Pengeluaran Bulanan */}
+      {budgetModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4"
+          onClick={() => setBudgetModalOpen(false)}
+        >
+          <div
+            className="tactile-card w-full max-w-sm rounded-t-2xl p-6 sm:rounded-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-medium text-[var(--color-text-primary)]">
+                Target Pengeluaran Bulanan
+              </h2>
+              <button
+                type="button"
+                onClick={() => setBudgetModalOpen(false)}
+                className="rounded-lg p-1.5 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-nested)] hover:text-[var(--color-text-primary)]"
+                aria-label="Tutup"
+              >
+                <X className="h-4 w-4" strokeWidth={1.6} />
+              </button>
+            </div>
+
+            {budgetError && (
+              <div className="mb-3 rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-3 py-2 text-sm text-[var(--color-expense)]">
+                {budgetError}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveBudget} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="monthly-budget"
+                  className="tactile-label mb-2 block"
+                >
+                  Batas Pengeluaran Rutin (Rp)
+                </label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm text-[var(--color-text-secondary)]">
+                    Rp
+                  </span>
+                  <input
+                    id="monthly-budget"
+                    type="text"
+                    inputMode="numeric"
+                    autoFocus
+                    value={formatCurrencyInput(draftBudget)}
+                    onChange={(e) =>
+                      setDraftBudget(parseCurrencyInput(e.target.value))
+                    }
+                    placeholder="Contoh: 5.000.000"
+                    className="tactile-input tabular-nums h-11 w-full pl-10 pr-3 font-mono text-base font-semibold"
+                  />
+                </div>
+                <p className="mt-2 text-xs text-[var(--color-text-secondary)]">
+                  Isi 0 untuk menonaktifkan peringatan target. Pengeluaran
+                  insidental tidak dihitung dalam target ini.
+                </p>
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingBudget}
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] disabled:opacity-60"
+              >
+                {savingBudget && <Loader2 className="h-4 w-4 animate-spin" />}
+                Simpan Target
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

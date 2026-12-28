@@ -64,6 +64,7 @@ export function TransactionModal({
   const [toAccountId, setToAccountId] = useState<string>("");
   const [date, setDate] = useState<string>(getTodayISO());
   const [note, setNote] = useState<string>("");
+  const [isIncidental, setIsIncidental] = useState<boolean>(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +86,7 @@ export function TransactionModal({
       setToAccountId(editingTransaction.to_account_id ?? "");
       setDate(editingTransaction.date);
       setNote(editingTransaction.note ?? "");
+      setIsIncidental(Boolean(editingTransaction.is_incidental));
     } else {
       setType("EXPENSE");
       setAmount(0);
@@ -94,6 +96,7 @@ export function TransactionModal({
       setToAccountId(activeAccounts[1]?.id ?? "");
       setDate(getTodayISO());
       setNote("");
+      setIsIncidental(false);
     }
   }, [open, editingTransaction, categories, activeAccounts]);
 
@@ -165,6 +168,7 @@ export function TransactionModal({
         account_id: accountId,
         to_account_id: type === "TRANSFER" ? toAccountId : null,
         note: note.trim(),
+        is_incidental: type === "EXPENSE" ? isIncidental : false,
       };
 
       if (editingTransaction) {
@@ -519,6 +523,28 @@ export function TransactionModal({
                 />
               </div>
             </div>
+          )}
+
+          {/* Pengeluaran Khusus (Insidental) */}
+          {type === "EXPENSE" && (
+            <label className="tactile-nested flex cursor-pointer items-start gap-3 p-3.5 transition-colors hover:border-[#3B82F6]/45">
+              <input
+                type="checkbox"
+                checked={isIncidental}
+                onChange={(e) => setIsIncidental(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-[var(--color-border)] accent-[#f59e0b]"
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-[var(--color-text-primary)]">
+                  Pengeluaran khusus (insidental)
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
+                  Tandai untuk biaya tidak rutin seperti rumah sakit, operasi,
+                  konser, renovasi, atau menikah agar tidak mengganggu analisis
+                  biaya rutin bulanan
+                </p>
+              </div>
+            </label>
           )}
 
           {/* Tombol Aksi */}

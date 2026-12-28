@@ -32,8 +32,18 @@ export default async function AuthenticatedLayout({
       ? user.user_metadata.full_name.trim()
       : "User";
 
+  const rawBudget = user.user_metadata?.monthly_budget;
+  const initialMonthlyBudget =
+    typeof rawBudget === "number" && Number.isFinite(rawBudget) && rawBudget > 0
+      ? rawBudget
+      : 0;
+
   return (
-    <AppShell userEmail={user.email ?? ""} initialUserName={initialUserName}>
+    <AppShell
+      userEmail={user.email ?? ""}
+      initialUserName={initialUserName}
+      initialMonthlyBudget={initialMonthlyBudget}
+    >
       {children}
     </AppShell>
   );

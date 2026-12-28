@@ -7,7 +7,7 @@ import { formatMonthLabel, shiftMonth } from "@/lib/format";
 
 export type TransactionSummaryRow = Pick<
   Transaction,
-  "type" | "amount" | "date" | "account_id" | "to_account_id"
+  "type" | "amount" | "date" | "account_id" | "to_account_id" | "is_incidental"
 >;
 
 export interface MonthlyTrendPoint {
@@ -15,7 +15,9 @@ export interface MonthlyTrendPoint {
   label: string; // e.g., "Des 26"
   fullLabel: string; // e.g., "Desember 2026"
   income: number;
-  expense: number;
+  expense: number; // rutin + insidental
+  routineExpense: number; // di luar insidental
+  incidentalExpense: number; // khusus / insidental
   balance: number;
 }
 
@@ -69,8 +71,8 @@ export function computeAccountsWithBalances(
 }
 
 /**
- * Menghitung tren bulanan (Pemasukan, Pengeluaran, dan Jumlah Saldo kumulatif)
- * selama `monthsCount` bulan hingga `anchorMonth` (YYYY-MM).
+ * Menghitung tren bulanan (Pemasukan, Pengeluaran Rutin & Insidental,
+ * dan Jumlah Saldo kumulatif) selama `monthsCount` bulan hingga `anchorMonth` (YYYY-MM).
  */
 export function computeMonthlyTrends(
   accounts: AccountWithBalance[],
@@ -92,7 +94,8 @@ export function computeMonthlyTrends(
   const firstMonth = months[0];
 
   const incomeByMonth = new Map<string, number>();
-  const expenseByMonth = new Map<string, number>();
+  const routineExpenseByMonth = new Map<string, number>();
+  const incidentalExpenseByMonth = new Map<string, number>();
   const activeDeltaByMonth = new Map<string, number>();
   let priorActiveDelta = 0;
 
@@ -104,10 +107,19 @@ export function computeMonthlyTrends(
     if (tx.type === "INCOME") {
       incomeByMonth.set(txMonth, (incomeByMonth.get(txMonth) ?? 0) + amt);
     } else if (tx.type === "EXPENSE") {
-      expenseByMonth.set(txMonth, (expenseByMonth.get(txMonth) ?? 0) + amt);
+      if (tx.is_incidental) {
+        incidentalExpenseByMonth.set(
+          txMonth,
+          (incidentalExpenseByMonth.get(txMonth) ?? 0) + amt
+        );
+      } else {
+        routineExpenseByMonth.set(
+          txMonth,
+          (routineExpenseByMonth.get(txMonth) ?? 0) + amt
+        );
+      }
     }
 
-    // Hitung dampak transaksi terhadap total saldo akun aktif
     let activeDelta = 0;
     const fromActive = activeAccountIds.has(tx.account_id);
     const toActive = tx.to_account_id
@@ -139,6 +151,8 @@ export function computeMonthlyTrends(
 
   return months.map((m) => {
     runningBalance += activeDeltaByMonth.get(m) ?? 0;
+    const routineExpense = routineExpenseByMonth.get(m) ?? 0;
+    const incidentalExpense = incidentalExpenseByMonth.get(m) ?? 0;
     const fullLabel = formatMonthLabel(m);
     const shortLabel = `${fullLabel.slice(0, 3)} ${m.slice(2, 4)}`;
 
@@ -147,8 +161,26 @@ export function computeMonthlyTrends(
       label: shortLabel,
       fullLabel,
       income: incomeByMonth.get(m) ?? 0,
-      expense: expenseByMonth.get(m) ?? 0,
+      expense: routineExpense + incidentalExpense,
+      routineExpense,
+      incidentalExpense,
       balance: runningBalance,
     };
   });
+}
+
+/** Menghitung jumlah bulan dari transaksi paling awal hingga `anchorMonth`. */
+export function getMonthsSpan(
+  transactions: Pick<Transaction, "date">[],
+  anchorMonth: string
+): number {
+  let earliest = anchorMonth;
+  for (const tx of transactions) {
+    if (!tx.date) continue;
+    const m = tx.date.slice(0, 7);
+    if (m < earliest) earliest = m;
+  }
+  const [ey, em] = earliest.split("-").map(Number);
+  const [ay, am] = anchorMonth.split("-").map(Number);
+  return Math.max(1, (ay - ey) * 12 + (am - em) + 1);
 }

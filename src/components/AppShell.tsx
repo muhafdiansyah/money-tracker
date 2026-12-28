@@ -13,6 +13,7 @@ import {
   ArrowLeftRight,
   Landmark,
   LayoutDashboard,
+  LineChart,
   Loader2,
   LogOut,
   Pencil,
@@ -42,6 +43,8 @@ interface AppDataContextValue {
   loadingMeta: boolean;
   dataVersion: number;
   userName: string;
+  monthlyBudget: number;
+  updateMonthlyBudget: (amount: number) => Promise<void>;
   showBalance: boolean;
   toggleShowBalance: () => void;
   refreshAll: () => Promise<void>;
@@ -60,6 +63,7 @@ export function useAppData() {
 
 const NAV_ITEMS = [
   { href: "/", label: "Dashboard", code: "", icon: LayoutDashboard },
+  { href: "/trends", label: "Tren", code: "", icon: LineChart },
   { href: "/transactions", label: "Transaksi", code: "", icon: ArrowLeftRight },
   { href: "/accounts", label: "Sumber Dana", code: "", icon: Landmark },
   { href: "/categories", label: "Kategori", code: "", icon: Tags },
@@ -68,16 +72,21 @@ const NAV_ITEMS = [
 export function AppShell({
   userEmail,
   initialUserName = "User",
+  initialMonthlyBudget = 0,
   children,
 }: {
   userEmail: string;
   initialUserName?: string;
+  initialMonthlyBudget?: number;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
 
   const [userName, setUserName] = useState(initialUserName || "User");
+  const [monthlyBudget, setMonthlyBudget] = useState(
+    initialMonthlyBudget > 0 ? initialMonthlyBudget : 0
+  );
   const [profileOpen, setProfileOpen] = useState(false);
   const [draftName, setDraftName] = useState(initialUserName || "User");
   const [savingName, setSavingName] = useState(false);
@@ -107,7 +116,7 @@ export function AppShell({
         .order("name", { ascending: true }),
       supabase
         .from("transactions")
-        .select("type, amount, date, account_id, to_account_id"),
+        .select("type, amount, date, account_id, to_account_id, is_incidental"),
     ]);
 
     const rawAccounts = (accRes.data ?? []) as Account[];
@@ -163,6 +172,16 @@ export function AppShell({
     setShowBalance((prev) => !prev);
   }, []);
 
+  const updateMonthlyBudget = useCallback(async (amount: number) => {
+    const clean = Math.max(0, Math.round(amount));
+    const supabase = createClient();
+    const { error } = await supabase.auth.updateUser({
+      data: { monthly_budget: clean },
+    });
+    if (error) throw error;
+    setMonthlyBudget(clean);
+  }, []);
+
   const openTransactionModal = useCallback(
     (tx?: TransactionWithRelations | null) => {
       setEditingTx(tx ?? null);
@@ -214,6 +233,8 @@ export function AppShell({
         loadingMeta,
         dataVersion,
         userName,
+        monthlyBudget,
+        updateMonthlyBudget,
         showBalance,
         toggleShowBalance,
         refreshAll,
@@ -358,7 +379,7 @@ export function AppShell({
         </main>
 
         {/* Mobile Bottom Navigation Bar */}
-        <nav className="safe-pb fixed inset-x-0 bottom-0 z-30 border-t border-[var(--color-border)] bg-[var(--color-sidebar)] px-2 pt-2 backdrop-blur-xl md:hidden">
+        <nav className="safe-pb fixed inset-x-0 bottom-0 z-30 border-t border-[var(--color-border)] bg-[var(--color-sidebar)] px-1 pt-2 backdrop-blur-xl md:hidden">
           <div className="mx-auto grid max-w-md grid-cols-5 items-center">
             {NAV_ITEMS.slice(0, 2).map((item) => {
               const Icon = item.icon;
@@ -370,7 +391,7 @@ export function AppShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex flex-col items-center gap-1 py-1 text-[11px] transition-colors ${
+                  className={`flex flex-col items-center gap-1 py-1 text-[10px] transition-colors ${
                     active
                       ? "font-medium text-[var(--color-text-primary)]"
                       : "font-normal text-[var(--color-text-secondary)]"
@@ -396,14 +417,14 @@ export function AppShell({
               </button>
             </div>
 
-            {NAV_ITEMS.slice(2).map((item) => {
+            {[NAV_ITEMS[2], NAV_ITEMS[3]].map((item) => {
               const Icon = item.icon;
               const active = pathname.startsWith(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex flex-col items-center gap-1 py-1 text-[11px] transition-colors ${
+                  className={`flex flex-col items-center gap-1 py-1 text-[10px] transition-colors ${
                     active
                       ? "font-medium text-[var(--color-text-primary)]"
                       : "font-normal text-[var(--color-text-secondary)]"
