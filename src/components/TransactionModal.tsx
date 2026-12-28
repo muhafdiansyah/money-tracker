@@ -6,8 +6,8 @@ import {
   ArrowLeftRight,
   ArrowUpRight,
   Calendar,
+  FileText,
   Loader2,
-  StickyNote,
   Trash2,
   X,
 } from "lucide-react";
@@ -120,6 +120,10 @@ export function TransactionModal({
 
     if (amount <= 0) {
       setError("Nominal transaksi harus lebih dari Rp 0");
+      return;
+    }
+    if (type !== "TRANSFER" && !note.trim()) {
+      setError("Keterangan transaksi wajib diisi (misal: Kopi, Roti, Gaji)");
       return;
     }
     if (!accountId) {
@@ -325,6 +329,34 @@ export function TransactionModal({
             </div>
           </div>
 
+          {/* Keterangan (Primary Field) */}
+          <div>
+            <label htmlFor="tx-note" className="tactile-label mb-2 block">
+              Keterangan{type === "TRANSFER" ? " (opsional)" : ""}
+            </label>
+            <div className="relative">
+              <FileText
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]"
+                strokeWidth={1.6}
+              />
+              <input
+                id="tx-note"
+                type="text"
+                required={type !== "TRANSFER"}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder={
+                  type === "INCOME"
+                    ? "Gaji bulanan, proyek freelance, dividen"
+                    : type === "TRANSFER"
+                      ? "Top up e-wallet, pindah tabungan"
+                      : "Kopi, roti, makan siang, bensin"
+                }
+                className="tactile-input h-11 w-full pl-10 pr-3.5 text-sm font-medium"
+              />
+            </div>
+          </div>
+
           {/* Grid Pilih Kategori */}
           {type !== "TRANSFER" && (
             <div>
@@ -368,9 +400,9 @@ export function TransactionModal({
             </div>
           )}
 
-          {/* Pilih Sumber Dana */}
+          {/* Sumber Dana & Tanggal */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className={type === "TRANSFER" ? "" : "sm:col-span-2"}>
+            <div>
               <label className="tactile-label mb-2 block">
                 {type === "TRANSFER" ? "Dari Sumber Dana" : "Sumber Dana"}
               </label>
@@ -391,7 +423,7 @@ export function TransactionModal({
               </select>
             </div>
 
-            {type === "TRANSFER" && (
+            {type === "TRANSFER" ? (
               <div>
                 <label className="tactile-label mb-2 block">
                   Ke Sumber Dana
@@ -414,11 +446,45 @@ export function TransactionModal({
                     ))}
                 </select>
               </div>
+            ) : (
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <label className="tactile-label">Tanggal</label>
+                  <div className="flex gap-2 font-mono text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setDate(getTodayISO())}
+                      className="font-semibold text-[#3B82F6] hover:underline"
+                    >
+                      Hari ini
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDate(getYesterdayISO())}
+                      className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                    >
+                      Kemarin
+                    </button>
+                  </div>
+                </div>
+                <div className="relative">
+                  <Calendar
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]"
+                    strokeWidth={1.6}
+                  />
+                  <input
+                    type="date"
+                    required
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    className="tactile-input h-10 w-full pl-9 pr-3 font-mono text-sm"
+                  />
+                </div>
+              </div>
             )}
           </div>
 
-          {/* Tanggal & Catatan */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {type === "TRANSFER" && (
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <label className="tactile-label">Tanggal</label>
@@ -453,26 +519,7 @@ export function TransactionModal({
                 />
               </div>
             </div>
-
-            <div>
-              <label className="tactile-label mb-2 block">
-                Catatan (opsional)
-              </label>
-              <div className="relative">
-                <StickyNote
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]"
-                  strokeWidth={1.6}
-                />
-                <input
-                  type="text"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Kopi pagi, gaji"
-                  className="tactile-input h-10 w-full pl-9 pr-3 text-sm"
-                />
-              </div>
-            </div>
-          </div>
+          )}
 
           {/* Tombol Aksi */}
           <div className="flex items-center gap-2 pt-2">

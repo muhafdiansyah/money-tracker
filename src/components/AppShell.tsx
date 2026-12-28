@@ -19,7 +19,10 @@ import {
   Wallet,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { computeAccountsWithBalances } from "@/lib/finance";
+import {
+  computeAccountsWithBalances,
+  type TransactionSummaryRow,
+} from "@/lib/finance";
 import { TransactionModal } from "@/components/TransactionModal";
 import { ThemeToggle } from "@/components/ThemeProvider";
 import type {
@@ -32,8 +35,11 @@ import type {
 interface AppDataContextValue {
   accounts: AccountWithBalance[];
   categories: Category[];
+  allTransactions: TransactionSummaryRow[];
   loadingMeta: boolean;
   dataVersion: number;
+  showBalance: boolean;
+  toggleShowBalance: () => void;
   refreshAll: () => Promise<void>;
   openTransactionModal: (tx?: TransactionWithRelations | null) => void;
 }
@@ -67,8 +73,12 @@ export function AppShell({
 
   const [accounts, setAccounts] = useState<AccountWithBalance[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [allTransactions, setAllTransactions] = useState<
+    TransactionSummaryRow[]
+  >([]);
   const [loadingMeta, setLoadingMeta] = useState(true);
   const [dataVersion, setDataVersion] = useState(0);
+  const [showBalance, setShowBalance] = useState(false);
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<TransactionWithRelations | null>(
     null
@@ -85,13 +95,14 @@ export function AppShell({
         .order("name", { ascending: true }),
       supabase
         .from("transactions")
-        .select("type, amount, account_id, to_account_id"),
+        .select("type, amount, date, account_id, to_account_id"),
     ]);
 
     const rawAccounts = (accRes.data ?? []) as Account[];
-    const txMinimal = txRes.data ?? [];
+    const txMinimal = (txRes.data ?? []) as TransactionSummaryRow[];
 
     setAccounts(computeAccountsWithBalances(rawAccounts, txMinimal));
+    setAllTransactions(txMinimal);
     setCategories((catRes.data ?? []) as Category[]);
     setLoadingMeta(false);
   }, []);
@@ -102,6 +113,18 @@ export function AppShell({
 
   useEffect(() => {
     const supabase = createClient();
+
+    // Keepalive sesi otomatis saat tab kembali aktif atau koneksi kembali online
+    // agar refresh token & cookie 30 hari selalu diperbarui di perangkat yang sama
+    const keepSessionAlive = () => {
+      if (document.visibilityState === "hidden") return;
+      void supabase.auth.getSession();
+    };
+
+    window.addEventListener("visibilitychange", keepSessionAlive);
+    window.addEventListener("online", keepSessionAlive);
+    const intervalId = window.setInterval(keepSessionAlive, 1000 * 60 * 60 * 6);
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
@@ -110,13 +133,23 @@ export function AppShell({
         router.refresh();
       }
     });
-    return () => subscription.unsubscribe();
+
+    return () => {
+      window.removeEventListener("visibilitychange", keepSessionAlive);
+      window.removeEventListener("online", keepSessionAlive);
+      window.clearInterval(intervalId);
+      subscription.unsubscribe();
+    };
   }, [router]);
 
   const refreshAll = useCallback(async () => {
     await loadMeta();
     setDataVersion((v) => v + 1);
   }, [loadMeta]);
+
+  const toggleShowBalance = useCallback(() => {
+    setShowBalance((prev) => !prev);
+  }, []);
 
   const openTransactionModal = useCallback(
     (tx?: TransactionWithRelations | null) => {
@@ -131,8 +164,11 @@ export function AppShell({
       value={{
         accounts,
         categories,
+        allTransactions,
         loadingMeta,
         dataVersion,
+        showBalance,
+        toggleShowBalance,
         refreshAll,
         openTransactionModal,
       }}

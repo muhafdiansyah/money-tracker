@@ -1,6 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/env";
+import {
+  PERSISTENT_COOKIE_OPTIONS,
+  withPersistentCookieOptions,
+} from "@/lib/supabase/cookies";
 
 const PUBLIC_PATHS = ["/login", "/auth"];
 
@@ -28,8 +32,9 @@ export async function updateSession(request: NextRequest) {
 
   const { url, anonKey } = getSupabaseEnv();
 
-  // Buat client baru per request (aman untuk Fluid compute / serverless)
+  // Buat client baru per request dengan cookie persisten 30 hari
   const supabase = createServerClient(url, anonKey, {
+    cookieOptions: PERSISTENT_COOKIE_OPTIONS,
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -42,7 +47,11 @@ export async function updateSession(request: NextRequest) {
           request,
         });
         cookiesToSet.forEach(({ name, value, options }) =>
-          supabaseResponse.cookies.set(name, value, options)
+          supabaseResponse.cookies.set(
+            name,
+            value,
+            withPersistentCookieOptions(options)
+          )
         );
         if (headers) {
           Object.entries(headers).forEach(([key, value]) =>
@@ -80,7 +89,11 @@ export async function updateSession(request: NextRequest) {
     targetUrl.search = "";
     const redirectResponse = NextResponse.redirect(targetUrl);
     supabaseResponse.cookies.getAll().forEach((cookie) => {
-      redirectResponse.cookies.set(cookie);
+      redirectResponse.cookies.set(
+        cookie.name,
+        cookie.value,
+        withPersistentCookieOptions()
+      );
     });
     redirectResponse.headers.set("Cache-Control", "private, no-store");
     return redirectResponse;

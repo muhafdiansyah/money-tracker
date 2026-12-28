@@ -4,12 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
-  ArrowDownLeft,
   ArrowLeftRight,
   ArrowRight,
-  ArrowUpRight,
   BarChart3,
   Clock,
+  Eye,
+  EyeOff,
   Landmark,
   Layers,
   Plus,
@@ -18,6 +18,8 @@ import {
   Wallet,
 } from "lucide-react";
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -30,6 +32,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useAppData } from "@/components/AppShell";
 import { useTheme } from "@/components/ThemeProvider";
 import { MonthCategoryFilter } from "@/components/MonthCategoryFilter";
+import { computeMonthlyTrends } from "@/lib/finance";
 import {
   formatCompactIDR,
   formatIDR,
@@ -56,8 +59,16 @@ const ACCOUNT_TYPE_CODE: Record<AccountType, string> = {
 };
 
 export default function DashboardPage() {
-  const { accounts, categories, dataVersion, openTransactionModal } =
-    useAppData();
+  const {
+    accounts,
+    categories,
+    allTransactions,
+    loadingMeta,
+    dataVersion,
+    showBalance,
+    toggleShowBalance,
+    openTransactionModal,
+  } = useAppData();
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
@@ -65,6 +76,7 @@ export default function DashboardPage() {
     () => ({
       income: isDark ? "#22c55e" : "#16a34a",
       expense: isDark ? "#ef4444" : "#dc2626",
+      balance: isDark ? "#3b82f6" : "#2563eb",
       grid: isDark ? "rgba(122,124,130,0.18)" : "rgba(15,23,42,0.08)",
       tick: isDark ? "#A1A1AA" : "#64748b",
       cursor: isDark ? "rgba(59,130,246,0.08)" : "rgba(15,23,42,0.04)",
@@ -78,6 +90,7 @@ export default function DashboardPage() {
   const [month, setMonth] = useState<string>(getCurrentMonthISO());
   const [categoryId, setCategoryId] = useState<string>("");
   const [breakdownType, setBreakdownType] = useState<CategoryType>("EXPENSE");
+  const [trendRange, setTrendRange] = useState<6 | 12>(6);
   const [rawTransactions, setRawTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -228,6 +241,13 @@ export default function DashboardPage() {
     return Array.from(map.values()).sort((a, b) => a.key.localeCompare(b.key));
   }, [transactions, month]);
 
+  const monthlyTrends = useMemo(() => {
+    const anchor = month === "ALL" ? getCurrentMonthISO() : month;
+    return computeMonthlyTrends(accounts, allTransactions, anchor, trendRange);
+  }, [accounts, allTransactions, month, trendRange]);
+
+  const latestMonthly = monthlyTrends[monthlyTrends.length - 1];
+
   const recentTransactions = useMemo(
     () => transactions.slice(0, 7),
     [transactions]
@@ -272,12 +292,27 @@ export default function DashboardPage() {
         <div className="tactile-card col-span-2 p-6 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[#3B82F6]/45 sm:col-span-1">
           <div className="flex items-center justify-between">
             <span className="tactile-label">Total Saldo</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#3B82F6]/25 bg-[#3B82F6]/12 text-[#3B82F6]">
-              <Wallet className="h-4 w-4" strokeWidth={1.6} />
-            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={toggleShowBalance}
+                aria-label={showBalance ? "Sembunyikan saldo" : "Tampilkan saldo"}
+                title={showBalance ? "Sembunyikan saldo" : "Tampilkan saldo"}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6]"
+              >
+                {showBalance ? (
+                  <EyeOff className="h-4 w-4" strokeWidth={1.6} />
+                ) : (
+                  <Eye className="h-4 w-4" strokeWidth={1.6} />
+                )}
+              </button>
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#3B82F6]/25 bg-[#3B82F6]/12 text-[#3B82F6]">
+                <Wallet className="h-4 w-4" strokeWidth={1.6} />
+              </span>
+            </div>
           </div>
           <p className="tabular-nums mt-4 text-[26px] font-medium leading-none text-[var(--color-text-primary)]">
-            {formatIDR(totalAssets)}
+            {showBalance ? formatIDR(totalAssets) : "Rp ••••••"}
           </p>
           <p className="mt-2 font-mono text-xs text-[var(--color-text-secondary)]">
             {activeAccounts.length} sumber dana aktif
@@ -336,6 +371,352 @@ export default function DashboardPage() {
               ? `TABUNGAN ${kpi.savingsRate}%`
               : "TANPA PEMASUKAN"}
           </p>
+        </div>
+      </div>
+
+      {/* 3 Grafik Tren Bulanan: Pengeluaran, Pemasukan, Jumlah Saldo */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <span className="tactile-label">Tren Bulanan</span>
+            <h2 className="mt-0.5 text-lg font-medium text-[var(--color-text-primary)]">
+              Perkembangan {trendRange} bulan terakhir
+            </h2>
+          </div>
+          <div className="flex rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-0.5 font-mono text-[11px]">
+            <button
+              type="button"
+              onClick={() => setTrendRange(6)}
+              className={`rounded-md px-3 py-1 font-semibold transition-colors ${
+                trendRange === 6
+                  ? "bg-[#3B82F6]/15 text-[#3B82F6]"
+                  : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+              }`}
+            >
+              6B
+            </button>
+            <button
+              type="button"
+              onClick={() => setTrendRange(12)}
+              className={`rounded-md px-3 py-1 font-semibold transition-colors ${
+                trendRange === 12
+                  ? "bg-[#3B82F6]/15 text-[#3B82F6]"
+                  : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+              }`}
+            >
+              12B
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {/* Tren Pengeluaran */}
+          <section className="tactile-card p-5">
+            <div className="mb-4 flex items-start justify-between gap-2">
+              <div>
+                <span className="tactile-label">Tren Pengeluaran</span>
+                <p className="tabular-nums mt-1.5 font-mono text-lg font-semibold text-[var(--color-expense)]">
+                  {formatIDR(latestMonthly?.expense ?? 0)}
+                </p>
+              </div>
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] text-[var(--color-expense)]">
+                <TrendingDown className="h-4 w-4" strokeWidth={1.6} />
+              </span>
+            </div>
+
+            {loadingMeta ? (
+              <div className="h-44 animate-pulse rounded-lg bg-[var(--color-nested)]" />
+            ) : (
+              <div className="h-44 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart
+                    data={monthlyTrends}
+                    margin={{ top: 6, right: 4, left: -14, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient
+                        id="gradExpense"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor={chartColors.expense}
+                          stopOpacity={0.28}
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor={chartColors.expense}
+                          stopOpacity={0.02}
+                        />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid
+                      strokeDasharray="2 4"
+                      vertical={false}
+                      stroke={chartColors.grid}
+                    />
+                    <XAxis
+                      dataKey="label"
+                      tick={{
+                        fontSize: 10,
+                        fill: chartColors.tick,
+                        fontFamily: "var(--font-mono)",
+                      }}
+                      axisLine={false}
+                      tickLine={false}
+                      dy={4}
+                    />
+                    <YAxis
+                      tickFormatter={(v) => formatCompactIDR(Number(v))}
+                      tick={{
+                        fontSize: 10,
+                        fill: chartColors.tick,
+                        fontFamily: "var(--font-mono)",
+                      }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      formatter={(value) => [
+                        formatIDR(Number(value)),
+                        "Pengeluaran",
+                      ]}
+                      labelFormatter={(_label, payload) =>
+                        payload?.[0]?.payload?.fullLabel ?? _label
+                      }
+                      contentStyle={{
+                        backgroundColor: chartColors.tooltipBg,
+                        borderRadius: "10px",
+                        border: `1px solid ${chartColors.tooltipBorder}`,
+                        fontSize: "12px",
+                        fontFamily: "var(--font-mono)",
+                        color: chartColors.tooltipText,
+                      }}
+                      labelStyle={{ color: chartColors.tick }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="expense"
+                      stroke={chartColors.expense}
+                      strokeWidth={2}
+                      fill="url(#gradExpense)"
+                      dot={{ r: 2.5, fill: chartColors.expense, strokeWidth: 0 }}
+                      activeDot={{ r: 4, fill: chartColors.expense }}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </section>
+
+          {/* Tren Pemasukan */}
+          <section className="tactile-card p-5">
+            <div className="mb-4 flex items-start justify-between gap-2">
+              <div>
+                <span className="tactile-label">Tren Pemasukan</span>
+                <p className="tabular-nums mt-1.5 font-mono text-lg font-semibold text-[var(--color-income)]">
+                  {formatIDR(latestMonthly?.income ?? 0)}
+                </p>
+              </div>
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-income-border)] bg-[var(--color-income-bg)] text-[var(--color-income)]">
+                <TrendingUp className="h-4 w-4" strokeWidth={1.6} />
+              </span>
+            </div>
+
+            {loadingMeta ? (
+              <div className="h-44 animate-pulse rounded-lg bg-[var(--color-nested)]" />
+            ) : (
+              <div className="h-44 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart
+                    data={monthlyTrends}
+                    margin={{ top: 6, right: 4, left: -14, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient
+                        id="gradIncome"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor={chartColors.income}
+                          stopOpacity={0.28}
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor={chartColors.income}
+                          stopOpacity={0.02}
+                        />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid
+                      strokeDasharray="2 4"
+                      vertical={false}
+                      stroke={chartColors.grid}
+                    />
+                    <XAxis
+                      dataKey="label"
+                      tick={{
+                        fontSize: 10,
+                        fill: chartColors.tick,
+                        fontFamily: "var(--font-mono)",
+                      }}
+                      axisLine={false}
+                      tickLine={false}
+                      dy={4}
+                    />
+                    <YAxis
+                      tickFormatter={(v) => formatCompactIDR(Number(v))}
+                      tick={{
+                        fontSize: 10,
+                        fill: chartColors.tick,
+                        fontFamily: "var(--font-mono)",
+                      }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      formatter={(value) => [
+                        formatIDR(Number(value)),
+                        "Pemasukan",
+                      ]}
+                      labelFormatter={(_label, payload) =>
+                        payload?.[0]?.payload?.fullLabel ?? _label
+                      }
+                      contentStyle={{
+                        backgroundColor: chartColors.tooltipBg,
+                        borderRadius: "10px",
+                        border: `1px solid ${chartColors.tooltipBorder}`,
+                        fontSize: "12px",
+                        fontFamily: "var(--font-mono)",
+                        color: chartColors.tooltipText,
+                      }}
+                      labelStyle={{ color: chartColors.tick }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="income"
+                      stroke={chartColors.income}
+                      strokeWidth={2}
+                      fill="url(#gradIncome)"
+                      dot={{ r: 2.5, fill: chartColors.income, strokeWidth: 0 }}
+                      activeDot={{ r: 4, fill: chartColors.income }}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </section>
+
+          {/* Tren Jumlah Saldo */}
+          <section className="tactile-card p-5">
+            <div className="mb-4 flex items-start justify-between gap-2">
+              <div>
+                <span className="tactile-label">Tren Jumlah Saldo</span>
+                <p className="tabular-nums mt-1.5 font-mono text-lg font-semibold text-[#3B82F6]">
+                  {showBalance
+                    ? formatIDR(latestMonthly?.balance ?? totalAssets)
+                    : "Rp ••••••"}
+                </p>
+              </div>
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#3B82F6]/25 bg-[#3B82F6]/12 text-[#3B82F6]">
+                <Wallet className="h-4 w-4" strokeWidth={1.6} />
+              </span>
+            </div>
+
+            {loadingMeta ? (
+              <div className="h-44 animate-pulse rounded-lg bg-[var(--color-nested)]" />
+            ) : (
+              <div className="h-44 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart
+                    data={monthlyTrends}
+                    margin={{ top: 6, right: 4, left: -14, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient
+                        id="gradBalance"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor={chartColors.balance}
+                          stopOpacity={0.28}
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor={chartColors.balance}
+                          stopOpacity={0.02}
+                        />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid
+                      strokeDasharray="2 4"
+                      vertical={false}
+                      stroke={chartColors.grid}
+                    />
+                    <XAxis
+                      dataKey="label"
+                      tick={{
+                        fontSize: 10,
+                        fill: chartColors.tick,
+                        fontFamily: "var(--font-mono)",
+                      }}
+                      axisLine={false}
+                      tickLine={false}
+                      dy={4}
+                    />
+                    <YAxis
+                      tickFormatter={(v) => formatCompactIDR(Number(v))}
+                      tick={{
+                        fontSize: 10,
+                        fill: chartColors.tick,
+                        fontFamily: "var(--font-mono)",
+                      }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      formatter={(value) => [
+                        formatIDR(Number(value)),
+                        "Total Saldo",
+                      ]}
+                      labelFormatter={(_label, payload) =>
+                        payload?.[0]?.payload?.fullLabel ?? _label
+                      }
+                      contentStyle={{
+                        backgroundColor: chartColors.tooltipBg,
+                        borderRadius: "10px",
+                        border: `1px solid ${chartColors.tooltipBorder}`,
+                        fontSize: "12px",
+                        fontFamily: "var(--font-mono)",
+                        color: chartColors.tooltipText,
+                      }}
+                      labelStyle={{ color: chartColors.tick }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="balance"
+                      stroke={chartColors.balance}
+                      strokeWidth={2}
+                      fill="url(#gradBalance)"
+                      dot={{ r: 2.5, fill: chartColors.balance, strokeWidth: 0 }}
+                      activeDot={{ r: 4, fill: chartColors.balance }}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </section>
         </div>
       </div>
 
@@ -613,12 +994,12 @@ export default function DashboardPage() {
                     </span>
                     <p
                       className={`tabular-nums font-mono text-sm font-semibold ${
-                        acc.current_balance < 0
+                        acc.current_balance < 0 && showBalance
                           ? "text-[var(--color-expense)]"
                           : "text-[var(--color-text-primary)]"
                       }`}
                     >
-                      {formatIDR(acc.current_balance)}
+                      {showBalance ? formatIDR(acc.current_balance) : "Rp ••••••"}
                     </p>
                   </div>
                 </div>
@@ -678,9 +1059,15 @@ export default function DashboardPage() {
               {recentTransactions.map((tx) => {
                 const isTransfer = tx.type === "TRANSFER";
                 const isIncome = tx.type === "INCOME";
-                const label = isTransfer
-                  ? `Transfer → ${tx.to_account?.name ?? "Akun"}`
-                  : tx.category?.name ?? "Tanpa kategori";
+                const noteText = tx.note?.trim();
+                const categoryName = tx.category?.name ?? "Tanpa kategori";
+                const catColor = tx.category?.color ?? "#64748b";
+                const title = isTransfer
+                  ? noteText || `Transfer → ${tx.to_account?.name ?? "Akun"}`
+                  : noteText || categoryName;
+                const subtitle = isTransfer
+                  ? `${formatShortDate(tx.date)} · ${tx.account?.name ?? "Sumber dana"} → ${tx.to_account?.name ?? "Tujuan"}`
+                  : `${formatShortDate(tx.date)} · ${categoryName} · ${tx.account?.name ?? "Sumber dana"}`;
 
                 return (
                   <button
@@ -690,31 +1077,30 @@ export default function DashboardPage() {
                     className="tactile-nested flex min-h-14 w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:border-[#3B82F6]/35 hover:bg-[var(--color-nested-hover)]"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                          isIncome
-                            ? "bg-[var(--color-income-bg)] text-[var(--color-income)]"
-                            : isTransfer
-                              ? "bg-[var(--color-transfer-bg)] text-[var(--color-transfer)]"
-                              : "bg-[var(--color-expense-bg)] text-[var(--color-expense)]"
-                        }`}
-                      >
-                        {isIncome ? (
-                          <ArrowDownLeft className="h-4 w-4" strokeWidth={1.75} />
-                        ) : isTransfer ? (
+                      {isTransfer ? (
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-transfer-bg)] text-[var(--color-transfer)]">
                           <ArrowLeftRight className="h-4 w-4" strokeWidth={1.6} />
-                        ) : (
-                          <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
-                        )}
-                      </span>
+                        </span>
+                      ) : (
+                        <span
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                          style={{
+                            backgroundColor: `${catColor}1c`,
+                            color: catColor,
+                          }}
+                        >
+                          <DynamicIcon
+                            name={tx.category?.icon ?? "tag"}
+                            className="h-4 w-4"
+                          />
+                        </span>
+                      )}
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-[var(--color-text-primary)]">
-                          {label}
+                          {title}
                         </p>
                         <p className="truncate font-mono text-[11px] text-[var(--color-text-secondary)]">
-                          {formatShortDate(tx.date)} ·{" "}
-                          {tx.account?.name ?? "Sumber dana"}
-                          {tx.note ? ` · ${tx.note}` : ""}
+                          {subtitle}
                         </p>
                       </div>
                     </div>

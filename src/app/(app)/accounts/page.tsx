@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import {
   Archive,
   ArchiveRestore,
+  Eye,
+  EyeOff,
   Loader2,
   Pencil,
   Plus,
@@ -46,7 +48,13 @@ const ACCOUNT_TYPE_CODE: Record<AccountType, string> = {
 };
 
 export default function AccountsPage() {
-  const { accounts, loadingMeta, refreshAll } = useAppData();
+  const {
+    accounts,
+    loadingMeta,
+    showBalance,
+    toggleShowBalance,
+    refreshAll,
+  } = useAppData();
   const [showArchived, setShowArchived] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -87,13 +95,29 @@ export default function AccountsPage() {
     })).filter((item) => item.count > 0);
   }, [activeAccounts]);
 
-  function openCreate() {
+  function openCreate(defaultType: AccountType = "BANK") {
     setEditing(null);
     setName("");
-    setType("BANK");
+    setType(defaultType);
     setInitialBalance(0);
-    setColor("#3B82F6");
-    setIcon("landmark");
+    setColor(
+      defaultType === "BANK"
+        ? "#3B82F6"
+        : defaultType === "EWALLET"
+          ? "#0ea5e9"
+          : defaultType === "INVESTMENT"
+            ? "#8b5cf6"
+            : "#22c55e"
+    );
+    setIcon(
+      defaultType === "BANK"
+        ? "landmark"
+        : defaultType === "EWALLET"
+          ? "smartphone"
+          : defaultType === "INVESTMENT"
+            ? "trending-up"
+            : "banknote"
+    );
     setError(null);
     setModalOpen(true);
   }
@@ -194,6 +218,46 @@ export default function AccountsPage() {
     await refreshAll();
   }
 
+  const groupedAccounts = useMemo(() => {
+    const coreTypes: AccountType[] = ["BANK", "EWALLET", "INVESTMENT", "CASH"];
+    const hasOther = activeAccounts.some((a) => a.type === "OTHER");
+    const typesToShow: AccountType[] = hasOther
+      ? [...coreTypes, "OTHER"]
+      : coreTypes;
+
+    return typesToShow.map((t) => {
+      const items = activeAccounts.filter((a) => a.type === t);
+      const total = items.reduce((sum, a) => sum + a.current_balance, 0);
+      return {
+        type: t,
+        label: ACCOUNT_TYPE_LABELS[t],
+        code: ACCOUNT_TYPE_CODE[t],
+        icon:
+          t === "BANK"
+            ? "landmark"
+            : t === "EWALLET"
+              ? "smartphone"
+              : t === "INVESTMENT"
+                ? "trending-up"
+                : t === "CASH"
+                  ? "banknote"
+                  : "wallet",
+        accent:
+          t === "BANK"
+            ? "#3B82F6"
+            : t === "EWALLET"
+              ? "#0ea5e9"
+              : t === "INVESTMENT"
+                ? "#8b5cf6"
+                : t === "CASH"
+                  ? "#22c55e"
+                  : "#64748b",
+        items,
+        total,
+      };
+    });
+  }, [activeAccounts]);
+
   return (
     <div className="animate-tactile-in space-y-6">
       {/* Page Header */}
@@ -210,7 +274,7 @@ export default function AccountsPage() {
         </div>
         <button
           type="button"
-          onClick={openCreate}
+          onClick={() => openCreate("BANK")}
           className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:translate-y-px"
         >
           <Plus className="h-4 w-4" strokeWidth={1.75} />
@@ -220,14 +284,30 @@ export default function AccountsPage() {
 
       {/* Total Balance Summary */}
       <div className="tactile-card p-6">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#3B82F6]/25 bg-[#3B82F6]/12 text-[#3B82F6]">
-            <Wallet className="h-4 w-4" strokeWidth={1.6} />
-          </span>
-          <span className="tactile-label">Total Saldo Aktif</span>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#3B82F6]/25 bg-[#3B82F6]/12 text-[#3B82F6]">
+              <Wallet className="h-4 w-4" strokeWidth={1.6} />
+            </span>
+            <span className="tactile-label">Total Saldo Aktif</span>
+          </div>
+          <button
+            type="button"
+            onClick={toggleShowBalance}
+            aria-label={showBalance ? "Sembunyikan saldo" : "Tampilkan saldo"}
+            title={showBalance ? "Sembunyikan saldo" : "Tampilkan saldo"}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-2.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6]"
+          >
+            {showBalance ? (
+              <EyeOff className="h-3.5 w-3.5" strokeWidth={1.6} />
+            ) : (
+              <Eye className="h-3.5 w-3.5" strokeWidth={1.6} />
+            )}
+            <span>{showBalance ? "Sembunyikan" : "Tampilkan"}</span>
+          </button>
         </div>
         <p className="tabular-nums mt-3 text-[34px] font-medium leading-none tracking-tight text-[var(--color-text-primary)] sm:text-[40px]">
-          {formatIDR(totalBalance)}
+          {showBalance ? formatIDR(totalBalance) : "Rp ••••••"}
         </p>
 
         {summaryByType.length > 0 && (
@@ -239,7 +319,7 @@ export default function AccountsPage() {
                   <span className="text-[#3B82F6]">{item.code}</span>
                 </div>
                 <p className="tabular-nums mt-1.5 font-mono text-sm font-semibold text-[var(--color-text-primary)]">
-                  {formatIDR(item.total)}
+                  {showBalance ? formatIDR(item.total) : "Rp ••••••"}
                 </p>
               </div>
             ))}
@@ -247,106 +327,152 @@ export default function AccountsPage() {
         )}
       </div>
 
-      {/* Active Accounts Grid */}
+      {/* Grouped Accounts Cards (Bank, E-Wallet, Investasi, Tunai) */}
       {loadingMeta ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="tactile-card h-40 animate-pulse" />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {[1, 2, 3, 4].map((n) => (
+            <div key={n} className="tactile-card h-44 animate-pulse" />
           ))}
         </div>
-      ) : activeAccounts.length === 0 ? (
-        <div className="tactile-card border-dashed p-10 text-center">
-          <p className="text-sm font-medium text-[var(--color-text-primary)]">
-            Belum ada sumber dana aktif
-          </p>
-          <p className="mt-1 font-mono text-xs text-[var(--color-text-secondary)]">
-            Tambahkan rekening bank, e-wallet, atau portofolio investasi
-          </p>
-          <button
-            type="button"
-            onClick={openCreate}
-            className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white hover:bg-[#2563EB]"
-          >
-            <Plus className="h-4 w-4" strokeWidth={1.75} />
-            Tambah Sumber Dana
-          </button>
-        </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {activeAccounts.map((acc) => (
-            <div
-              key={acc.id}
-              className="tactile-card flex flex-col justify-between p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[#3B82F6]/45"
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {groupedAccounts.map((group) => (
+            <section
+              key={group.type}
+              className="tactile-card flex flex-col p-4 sm:p-5"
             >
+              {/* Group Header */}
               <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
+                <div className="flex items-center gap-2.5">
                   <span
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
                     style={{
-                      backgroundColor: `${acc.color}1c`,
-                      color: acc.color,
+                      backgroundColor: `${group.accent}1c`,
+                      color: group.accent,
                     }}
                   >
-                    <DynamicIcon name={acc.icon} className="h-5 w-5" />
+                    <DynamicIcon name={group.icon} className="h-4.5 w-4.5" />
                   </span>
-                  <div className="min-w-0">
-                    <h3 className="truncate text-sm font-medium text-[var(--color-text-primary)]">
-                      {acc.name}
-                    </h3>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-sm font-medium text-[var(--color-text-primary)]">
+                        {group.label}
+                      </h2>
+                      <span className="rounded-full border border-[var(--color-border)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--color-text-secondary)]">
+                        {group.code}
+                      </span>
+                    </div>
                     <p className="font-mono text-[11px] text-[var(--color-text-secondary)]">
-                      {ACCOUNT_TYPE_LABELS[acc.type]} ·{" "}
-                      {ACCOUNT_TYPE_CODE[acc.type]}
+                      {group.items.length} akun
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => openEdit(acc)}
-                    className="rounded-md p-1.5 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-nested)] hover:text-[var(--color-text-primary)]"
-                    aria-label={`Edit ${acc.name}`}
+                <div className="text-right">
+                  <p className="tactile-label text-[10px]">Total</p>
+                  <p
+                    className={`tabular-nums mt-0.5 font-mono text-base font-semibold ${
+                      group.total < 0 && showBalance
+                        ? "text-[var(--color-expense)]"
+                        : "text-[var(--color-text-primary)]"
+                    }`}
                   >
-                    <Pencil className="h-4 w-4" strokeWidth={1.6} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(acc)}
-                    className="rounded-md p-1.5 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-expense-bg)] hover:text-[var(--color-expense)]"
-                    aria-label={
-                      acc.transaction_count > 0
-                        ? `Arsipkan ${acc.name}`
-                        : `Hapus ${acc.name}`
-                    }
-                  >
-                    {acc.transaction_count > 0 ? (
-                      <Archive className="h-4 w-4" strokeWidth={1.6} />
-                    ) : (
-                      <Trash2 className="h-4 w-4" strokeWidth={1.6} />
-                    )}
-                  </button>
+                    {showBalance ? formatIDR(group.total) : "Rp ••••••"}
+                  </p>
                 </div>
               </div>
 
-              <div className="mt-5 border-t border-[var(--color-border)] pt-4">
-                <span className="tactile-label">Saldo</span>
-                <p
-                  className={`tabular-nums mt-1.5 font-mono text-xl font-semibold ${
-                    acc.current_balance < 0
-                      ? "text-[var(--color-expense)]"
-                      : "text-[var(--color-text-primary)]"
-                  }`}
+              {/* Detail per Account inside Group Card */}
+              <div className="mt-3.5 space-y-2 border-t border-[var(--color-border)] pt-3.5">
+                {group.items.length === 0 ? (
+                  <p className="py-2 text-center font-mono text-[11px] text-[var(--color-text-muted)]">
+                    Belum ada akun {group.label.toLowerCase()}
+                  </p>
+                ) : (
+                  group.items.map((acc) => (
+                    <div
+                      key={acc.id}
+                      className="tactile-nested flex items-center justify-between gap-2 px-3 py-2 transition-colors hover:border-[var(--color-border-strong)]"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
+                          style={{
+                            backgroundColor: `${acc.color}1c`,
+                            color: acc.color,
+                          }}
+                        >
+                          <DynamicIcon name={acc.icon} className="h-3.5 w-3.5" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-[var(--color-text-primary)]">
+                            {acc.name}
+                          </p>
+                          <p className="tabular-nums font-mono text-[10px] text-[var(--color-text-secondary)]">
+                            {acc.transaction_count} tx
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span
+                          className={`tabular-nums font-mono text-xs font-semibold ${
+                            acc.current_balance < 0 && showBalance
+                              ? "text-[var(--color-expense)]"
+                              : "text-[var(--color-text-primary)]"
+                          }`}
+                        >
+                          {showBalance
+                            ? formatIDR(acc.current_balance)
+                            : "Rp ••••••"}
+                        </span>
+                        <div className="flex items-center">
+                          <button
+                            type="button"
+                            onClick={() => openEdit(acc)}
+                            className="rounded-md p-1 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-card-top)] hover:text-[var(--color-text-primary)]"
+                            aria-label={`Edit ${acc.name}`}
+                          >
+                            <Pencil className="h-3.5 w-3.5" strokeWidth={1.6} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(acc)}
+                            className="rounded-md p-1 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-expense-bg)] hover:text-[var(--color-expense)]"
+                            aria-label={
+                              acc.transaction_count > 0
+                                ? `Arsipkan ${acc.name}`
+                                : `Hapus ${acc.name}`
+                            }
+                          >
+                            {acc.transaction_count > 0 ? (
+                              <Archive
+                                className="h-3.5 w-3.5"
+                                strokeWidth={1.6}
+                              />
+                            ) : (
+                              <Trash2
+                                className="h-3.5 w-3.5"
+                                strokeWidth={1.6}
+                              />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => openCreate(group.type)}
+                  className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--color-border)] text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6]"
                 >
-                  {formatIDR(acc.current_balance)}
-                </p>
-                <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-[var(--color-text-secondary)]">
-                  <span className="tabular-nums">
-                    AWAL {formatIDR(acc.initial_balance)}
-                  </span>
-                  <span className="tabular-nums">{acc.transaction_count} TX</span>
-                </div>
+                  <Plus className="h-3.5 w-3.5" strokeWidth={1.6} />
+                  Tambah {group.label}
+                </button>
               </div>
-            </div>
+            </section>
           ))}
         </div>
       )}
@@ -376,7 +502,9 @@ export default function AccountsPage() {
                     </p>
                     <p className="tabular-nums font-mono text-xs text-[var(--color-text-muted)]">
                       {ACCOUNT_TYPE_LABELS[acc.type]} ·{" "}
-                      {formatIDR(acc.current_balance)}
+                      {showBalance
+                        ? formatIDR(acc.current_balance)
+                        : "Rp ••••••"}
                     </p>
                   </div>
                   <button

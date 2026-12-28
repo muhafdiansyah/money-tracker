@@ -3,9 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
-  ArrowDownLeft,
   ArrowLeftRight,
-  ArrowUpRight,
   Plus,
   Search,
   TrendingDown,
@@ -21,6 +19,7 @@ import {
   getCurrentMonthISO,
   getMonthDateRange,
 } from "@/lib/format";
+import { DynamicIcon } from "@/lib/icons";
 import type {
   Transaction,
   TransactionType,
@@ -189,10 +188,10 @@ export default function TransactionsPage() {
         <div className="flex flex-wrap gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
           {(
             [
-              { value: "ALL", label: "ALL" },
-              { value: "EXPENSE", label: "EXP" },
-              { value: "INCOME", label: "INC" },
-              { value: "TRANSFER", label: "TRF" },
+              { value: "ALL", label: "Semua" },
+              { value: "EXPENSE", label: "Expense" },
+              { value: "INCOME", label: "Income" },
+              { value: "TRANSFER", label: "Transfer" },
             ] as const
           ).map((item) => (
             <button
@@ -223,7 +222,7 @@ export default function TransactionsPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari transaksi..."
+            placeholder="Cari keterangan, kategori..."
             className="tactile-input h-10 w-full pl-9 pr-3 text-sm"
           />
         </div>
@@ -326,9 +325,15 @@ export default function TransactionsPage() {
                 {group.items.map((tx) => {
                   const isTransfer = tx.type === "TRANSFER";
                   const isIncome = tx.type === "INCOME";
+                  const noteText = tx.note?.trim();
+                  const categoryName = tx.category?.name ?? "Tanpa kategori";
+                  const catColor = tx.category?.color ?? "#64748b";
                   const title = isTransfer
-                    ? `Transfer → ${tx.to_account?.name ?? "Akun"}`
-                    : tx.category?.name ?? "Tanpa kategori";
+                    ? noteText || `Transfer → ${tx.to_account?.name ?? "Akun"}`
+                    : noteText || categoryName;
+                  const subtitle = isTransfer
+                    ? `${tx.account?.name ?? "Sumber dana"} → ${tx.to_account?.name ?? "Tujuan"}`
+                    : `${categoryName} · ${tx.account?.name ?? "Sumber dana"}`;
 
                   return (
                     <button
@@ -338,30 +343,33 @@ export default function TransactionsPage() {
                       className="flex min-h-14 w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-[var(--color-nested-hover)]"
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <span
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                            isIncome
-                              ? "bg-[var(--color-income-bg)] text-[var(--color-income)]"
-                              : isTransfer
-                                ? "bg-[var(--color-transfer-bg)] text-[var(--color-transfer)]"
-                                : "bg-[var(--color-expense-bg)] text-[var(--color-expense)]"
-                          }`}
-                        >
-                          {isIncome ? (
-                            <ArrowDownLeft className="h-4 w-4" strokeWidth={1.75} />
-                          ) : isTransfer ? (
-                            <ArrowLeftRight className="h-4 w-4" strokeWidth={1.6} />
-                          ) : (
-                            <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
-                          )}
-                        </span>
+                        {isTransfer ? (
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-transfer-bg)] text-[var(--color-transfer)]">
+                            <ArrowLeftRight
+                              className="h-4 w-4"
+                              strokeWidth={1.6}
+                            />
+                          </span>
+                        ) : (
+                          <span
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                            style={{
+                              backgroundColor: `${catColor}1c`,
+                              color: catColor,
+                            }}
+                          >
+                            <DynamicIcon
+                              name={tx.category?.icon ?? "tag"}
+                              className="h-4.5 w-4.5"
+                            />
+                          </span>
+                        )}
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium text-[var(--color-text-primary)]">
                             {title}
                           </p>
                           <p className="truncate font-mono text-[11px] text-[var(--color-text-secondary)]">
-                            {tx.account?.name ?? "Sumber dana"}
-                            {tx.note ? ` · ${tx.note}` : ""}
+                            {subtitle}
                           </p>
                         </div>
                       </div>
