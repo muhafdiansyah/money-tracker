@@ -81,19 +81,6 @@ export default function AccountsPage() {
     [activeAccounts]
   );
 
-  const summaryByType = useMemo(() => {
-    const map = new Map<AccountType, number>();
-    for (const acc of activeAccounts) {
-      map.set(acc.type, (map.get(acc.type) ?? 0) + acc.current_balance);
-    }
-    return ACCOUNT_TYPES.map((t) => ({
-      type: t,
-      label: ACCOUNT_TYPE_LABELS[t],
-      code: ACCOUNT_TYPE_CODE[t],
-      total: map.get(t) ?? 0,
-      count: activeAccounts.filter((a) => a.type === t).length,
-    })).filter((item) => item.count > 0);
-  }, [activeAccounts]);
 
   function openCreate(defaultType: AccountType = "BANK") {
     setEditing(null);
@@ -219,19 +206,18 @@ export default function AccountsPage() {
   }
 
   const groupedAccounts = useMemo(() => {
-    const coreTypes: AccountType[] = ["BANK", "EWALLET", "INVESTMENT", "CASH"];
-    const hasOther = activeAccounts.some((a) => a.type === "OTHER");
-    const typesToShow: AccountType[] = hasOther
-      ? [...coreTypes, "OTHER"]
-      : coreTypes;
+    // Tunai (CASH) digabung ke grup "Lainnya" (OTHER), misal uang tunai & piutang
+    const typesToShow: AccountType[] = ["BANK", "EWALLET", "INVESTMENT", "OTHER"];
 
     return typesToShow.map((t) => {
-      const items = activeAccounts.filter((a) => a.type === t);
+      const items = activeAccounts.filter((a) =>
+        t === "OTHER" ? a.type === "OTHER" || a.type === "CASH" : a.type === t
+      );
       const total = items.reduce((sum, a) => sum + a.current_balance, 0);
       return {
         type: t,
-        label: ACCOUNT_TYPE_LABELS[t],
-        code: ACCOUNT_TYPE_CODE[t],
+        label: t === "OTHER" ? "Lainnya" : ACCOUNT_TYPE_LABELS[t],
+        code: t === "OTHER" ? "OTH" : ACCOUNT_TYPE_CODE[t],
         icon:
           t === "BANK"
             ? "landmark"
@@ -239,9 +225,7 @@ export default function AccountsPage() {
               ? "smartphone"
               : t === "INVESTMENT"
                 ? "trending-up"
-                : t === "CASH"
-                  ? "banknote"
-                  : "wallet",
+                : "wallet",
         accent:
           t === "BANK"
             ? "#3B82F6"
@@ -249,9 +233,7 @@ export default function AccountsPage() {
               ? "#0ea5e9"
               : t === "INVESTMENT"
                 ? "#8b5cf6"
-                : t === "CASH"
-                  ? "#22c55e"
-                  : "#64748b",
+                : "#22c55e",
         items,
         total,
       };
@@ -310,21 +292,6 @@ export default function AccountsPage() {
           {showBalance ? formatIDR(totalBalance) : "Rp ••••••"}
         </p>
 
-        {summaryByType.length > 0 && (
-          <div className="mt-6 grid grid-cols-2 gap-3 border-t border-[var(--color-border)] pt-5 sm:grid-cols-4">
-            {summaryByType.map((item) => (
-              <div key={item.type} className="tactile-nested p-3">
-                <div className="flex items-center justify-between font-mono text-[11px] text-[var(--color-text-secondary)]">
-                  <span>{item.label}</span>
-                  <span className="text-[#3B82F6]">{item.code}</span>
-                </div>
-                <p className="tabular-nums mt-1.5 font-mono text-sm font-semibold text-[var(--color-text-primary)]">
-                  {showBalance ? formatIDR(item.total) : "Rp ••••••"}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Grouped Accounts Cards (Bank, E-Wallet, Investasi, Tunai) */}

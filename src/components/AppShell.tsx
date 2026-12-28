@@ -13,10 +13,13 @@ import {
   ArrowLeftRight,
   Landmark,
   LayoutDashboard,
+  Loader2,
   LogOut,
+  Pencil,
   Plus,
   Tags,
   Wallet,
+  X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -38,6 +41,7 @@ interface AppDataContextValue {
   allTransactions: TransactionSummaryRow[];
   loadingMeta: boolean;
   dataVersion: number;
+  userName: string;
   showBalance: boolean;
   toggleShowBalance: () => void;
   refreshAll: () => Promise<void>;
@@ -55,21 +59,29 @@ export function useAppData() {
 }
 
 const NAV_ITEMS = [
-  { href: "/", label: "Dashboard", code: "OVR", icon: LayoutDashboard },
-  { href: "/transactions", label: "Transaksi", code: "TXN", icon: ArrowLeftRight },
-  { href: "/accounts", label: "Sumber Dana", code: "ACC", icon: Landmark },
-  { href: "/categories", label: "Kategori", code: "CAT", icon: Tags },
+  { href: "/", label: "Dashboard", code: "", icon: LayoutDashboard },
+  { href: "/transactions", label: "Transaksi", code: "", icon: ArrowLeftRight },
+  { href: "/accounts", label: "Sumber Dana", code: "", icon: Landmark },
+  { href: "/categories", label: "Kategori", code: "", icon: Tags },
 ];
 
 export function AppShell({
   userEmail,
+  initialUserName = "User",
   children,
 }: {
   userEmail: string;
+  initialUserName?: string;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
+
+  const [userName, setUserName] = useState(initialUserName || "User");
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [draftName, setDraftName] = useState(initialUserName || "User");
+  const [savingName, setSavingName] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
 
   const [accounts, setAccounts] = useState<AccountWithBalance[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -159,6 +171,40 @@ export function AppShell({
     []
   );
 
+  const openProfileModal = useCallback(() => {
+    setDraftName(userName);
+    setNameError(null);
+    setProfileOpen(true);
+  }, [userName]);
+
+  async function handleSaveName(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = draftName.trim();
+    if (!trimmed) {
+      setNameError("Nama tidak boleh kosong");
+      return;
+    }
+
+    setSavingName(true);
+    setNameError(null);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.updateUser({
+        data: { full_name: trimmed },
+      });
+      if (error) throw error;
+      setUserName(trimmed);
+      setProfileOpen(false);
+      router.refresh();
+    } catch (err) {
+      setNameError(
+        err instanceof Error ? err.message : "Gagal menyimpan nama"
+      );
+    } finally {
+      setSavingName(false);
+    }
+  }
+
   return (
     <AppDataContext.Provider
       value={{
@@ -167,6 +213,7 @@ export function AppShell({
         allTransactions,
         loadingMeta,
         dataVersion,
+        userName,
         showBalance,
         toggleShowBalance,
         refreshAll,
@@ -245,11 +292,27 @@ export function AppShell({
           </nav>
 
           <div className="border-t border-[var(--color-border)] p-4">
-            <div className="mb-3 flex items-center gap-2">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-income)]" />
-              <span className="truncate font-mono text-[11px] text-[var(--color-text-secondary)]">
-                {userEmail}
-              </span>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-income)]" />
+                  <span className="truncate text-sm font-medium text-[var(--color-text-primary)]">
+                    {userName}
+                  </span>
+                </div>
+                <p className="mt-0.5 truncate pl-3 font-mono text-[11px] text-[var(--color-text-secondary)]">
+                  {userEmail}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={openProfileModal}
+                aria-label="Edit nama"
+                title="Edit nama"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6]"
+              >
+                <Pencil className="h-3.5 w-3.5" strokeWidth={1.6} />
+              </button>
             </div>
             <form action="/auth/signout" method="post">
               <button
@@ -356,6 +419,68 @@ export function AppShell({
             })}
           </div>
         </nav>
+
+        {/* Edit Name Modal */}
+        {profileOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4"
+            onClick={() => setProfileOpen(false)}
+          >
+            <div
+              className="tactile-card w-full max-w-sm rounded-t-2xl p-6 sm:rounded-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-base font-medium text-[var(--color-text-primary)]">
+                  Edit Nama Profil
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen(false)}
+                  className="rounded-lg p-1.5 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-nested)] hover:text-[var(--color-text-primary)]"
+                  aria-label="Tutup"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.6} />
+                </button>
+              </div>
+
+              {nameError && (
+                <div className="mb-3 rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-3 py-2 text-sm text-[var(--color-expense)]">
+                  {nameError}
+                </div>
+              )}
+
+              <form onSubmit={handleSaveName} className="space-y-4">
+                <div>
+                  <label
+                    htmlFor="profile-name"
+                    className="tactile-label mb-2 block"
+                  >
+                    Nama
+                  </label>
+                  <input
+                    id="profile-name"
+                    type="text"
+                    required
+                    autoFocus
+                    value={draftName}
+                    onChange={(e) => setDraftName(e.target.value)}
+                    placeholder="Nama Anda"
+                    className="tactile-input h-10 w-full px-3 text-sm"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={savingName}
+                  className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] disabled:opacity-60"
+                >
+                  {savingName && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Simpan Nama
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
 
         {/* Global Quick-Add / Edit Transaction Modal */}
         <TransactionModal

@@ -10,6 +10,7 @@ import {
   Loader2,
   Lock,
   Mail,
+  User,
   Wallet,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -38,6 +39,7 @@ function LoginForm() {
         : null;
 
   const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -66,6 +68,10 @@ function LoginForm() {
     }
 
     if (mode === "register") {
+      if (!fullName.trim()) {
+        setError("Nama wajib diisi");
+        return;
+      }
       if (password.length < 6) {
         setError("Kata sandi minimal 6 karakter");
         return;
@@ -128,6 +134,9 @@ function LoginForm() {
           email: email.trim(),
           password,
           options: {
+            data: {
+              full_name: fullName.trim(),
+            },
             emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
           },
         });
@@ -248,6 +257,30 @@ function LoginForm() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === "register" && (
+              <div>
+                <label htmlFor="full-name" className="tactile-label mb-2 block">
+                  Nama
+                </label>
+                <div className="relative">
+                  <User
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]"
+                    strokeWidth={1.6}
+                  />
+                  <input
+                    id="full-name"
+                    type="text"
+                    autoComplete="name"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Nama lengkap Anda"
+                    className="tactile-input h-10 w-full pl-9 pr-3 text-sm"
+                  />
+                </div>
+              </div>
+            )}
+
             <div>
               <label htmlFor="email" className="tactile-label mb-2 block">
                 Email

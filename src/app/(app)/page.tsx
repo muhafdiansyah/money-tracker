@@ -854,7 +854,7 @@ export default function DashboardPage() {
                       : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                   }`}
                 >
-                  EXP
+                  Pengeluaran
                 </button>
                 <button
                   type="button"
@@ -865,7 +865,7 @@ export default function DashboardPage() {
                       : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                   }`}
                 >
-                  INC
+                  Pemasukan
                 </button>
               </div>
             )}

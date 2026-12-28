@@ -170,7 +170,7 @@ export default function CategoriesPage() {
           }`}
         >
           <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span>EXP</span>
+          <span>Pengeluaran</span>
           <span className="tabular-nums opacity-80">
             {expenseCategories.length}
           </span>
@@ -186,7 +186,7 @@ export default function CategoriesPage() {
           }`}
         >
           <ArrowDownLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span>INC</span>
+          <span>Pemasukan</span>
           <span className="tabular-nums opacity-80">
             {incomeCategories.length}
           </span>
@@ -315,7 +315,7 @@ export default function CategoriesPage() {
                     }`}
                   >
                     <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    EXP
+                    Pengeluaran
                   </button>
                   <button
                     type="button"
@@ -327,7 +327,7 @@ export default function CategoriesPage() {
                     }`}
                   >
                     <ArrowDownLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    INC
+                    Pemasukan
                   </button>
                 </div>
               </div>

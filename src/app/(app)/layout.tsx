@@ -26,5 +26,15 @@ export default async function AuthenticatedLayout({
     redirect("/login");
   }
 
-  return <AppShell userEmail={user.email ?? ""}>{children}</AppShell>;
+  const initialUserName =
+    typeof user.user_metadata?.full_name === "string" &&
+    user.user_metadata.full_name.trim()
+      ? user.user_metadata.full_name.trim()
+      : "User";
+
+  return (
+    <AppShell userEmail={user.email ?? ""} initialUserName={initialUserName}>
+      {children}
+    </AppShell>
+  );
 }

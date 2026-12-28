@@ -189,8 +189,8 @@ export default function TransactionsPage() {
           {(
             [
               { value: "ALL", label: "Semua" },
-              { value: "EXPENSE", label: "Expense" },
-              { value: "INCOME", label: "Income" },
+              { value: "EXPENSE", label: "Pengeluaran" },
+              { value: "INCOME", label: "Pemasukan" },
               { value: "TRANSFER", label: "Transfer" },
             ] as const
           ).map((item) => (
@@ -232,7 +232,7 @@ export default function TransactionsPage() {
       <div className="grid grid-cols-3 gap-4">
         <div className="tactile-card p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <span className="tactile-label">INC</span>
+            <span className="tactile-label">Pemasukan</span>
             <TrendingUp
               className="hidden h-4 w-4 text-[var(--color-income)] sm:block"
               strokeWidth={1.6}
@@ -244,7 +244,7 @@ export default function TransactionsPage() {
         </div>
         <div className="tactile-card p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <span className="tactile-label">EXP</span>
+            <span className="tactile-label">Pengeluaran</span>
             <TrendingDown
               className="hidden h-4 w-4 text-[var(--color-expense)] sm:block"
               strokeWidth={1.6}
@@ -256,7 +256,7 @@ export default function TransactionsPage() {
         </div>
         <div className="tactile-card p-4 sm:p-5">
           <div className="flex items-center justify-between">
-            <span className="tactile-label">NET</span>
+            <span className="tactile-label">Selisih</span>
             <Activity
               className="hidden h-4 w-4 text-[var(--color-text-secondary)] sm:block"
               strokeWidth={1.6}
