@@ -10,7 +10,6 @@ import {
   Loader2,
   Lock,
   Mail,
-  Wallet,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -55,22 +54,22 @@ function LoginForm() {
     setInfo(null);
 
     if (!email.trim()) {
-      setError("Email wajib diisi.");
+      setError("Email wajib diisi");
       return;
     }
 
     if (mode !== "forgot" && !password) {
-      setError("Kata sandi wajib diisi.");
+      setError("Kata sandi wajib diisi");
       return;
     }
 
     if (mode === "register") {
       if (password.length < 6) {
-        setError("Kata sandi minimal 6 karakter.");
+        setError("Kata sandi minimal 6 karakter");
         return;
       }
       if (password !== confirmPassword) {
-        setError("Konfirmasi kata sandi tidak cocok.");
+        setError("Konfirmasi kata sandi tidak cocok");
         return;
       }
     }
@@ -107,7 +106,7 @@ function LoginForm() {
 
         if (signInError) {
           if (signInError.message.toLowerCase().includes("invalid login")) {
-            setError("Email atau kata sandi salah.");
+            setError("Email atau kata sandi salah");
           } else if (
             signInError.message.toLowerCase().includes("email not confirmed")
           ) {
@@ -141,7 +140,7 @@ function LoginForm() {
           router.refresh();
         } else {
           setInfo(
-            "Pendaftaran berhasil! Silakan cek email Anda untuk mengonfirmasi akun, lalu masuk kembali."
+            "Pendaftaran berhasil. Silakan cek email Anda untuk mengonfirmasi akun lalu masuk kembali."
           );
           setMode("login");
           setPassword("");
@@ -156,26 +155,25 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col justify-center bg-gradient-to-br from-emerald-50 via-slate-50 to-teal-50 px-4 py-8">
-      <div className="mx-auto w-full max-w-md">
+    <div className="flex min-h-dvh flex-col justify-center bg-[#fafafa] px-4 py-10">
+      <div className="mx-auto w-full max-w-sm">
         {/* Brand */}
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/20">
-            <Wallet className="h-7 w-7" />
+        <div className="mb-8">
+          <div className="flex items-center gap-2">
+            <span className="h-3 w-3 rounded-sm bg-[#047857]" />
+            <h1 className="text-lg font-semibold leading-none text-[#171717]">
+              DompetKu
+            </h1>
           </div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-            DompetKu
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Pantau arus kas &amp; aset Anda di web maupun mobile
+          <p className="mt-2 text-sm text-[#525252]">
+            Catatan keuangan pribadi untuk arus kas dan saldo rekening
           </p>
         </div>
 
         {/* Auth Card */}
-        <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xl shadow-slate-200/50 sm:p-8">
-          {/* Tabs */}
+        <div className="rounded-xl border border-black/[0.08] bg-white p-6">
           {mode !== "forgot" ? (
-            <div className="mb-6 grid grid-cols-2 rounded-2xl bg-slate-100 p-1">
+            <div className="mb-6 grid grid-cols-2 gap-1 rounded-lg border border-black/[0.08] bg-[#f4f4f5] p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -183,10 +181,10 @@ function LoginForm() {
                   setError(null);
                   setInfo(null);
                 }}
-                className={`rounded-xl py-2.5 text-sm font-semibold transition ${
+                className={`h-8 rounded-md text-xs transition-colors duration-150 ${
                   mode === "login"
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-500 hover:text-slate-700"
+                    ? "bg-white font-medium text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                    : "text-[#525252] hover:text-[#171717]"
                 }`}
               >
                 Masuk
@@ -198,37 +196,42 @@ function LoginForm() {
                   setError(null);
                   setInfo(null);
                 }}
-                className={`rounded-xl py-2.5 text-sm font-semibold transition ${
+                className={`h-8 rounded-md text-xs transition-colors duration-150 ${
                   mode === "register"
-                    ? "bg-white text-slate-900 shadow-sm"
-                    : "text-slate-500 hover:text-slate-700"
+                    ? "bg-white font-medium text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                    : "text-[#525252] hover:text-[#171717]"
                 }`}
               >
-                Daftar Baru
+                Daftar baru
               </button>
             </div>
           ) : (
             <div className="mb-5">
-              <h2 className="text-base font-bold text-slate-900">
-                Reset Kata Sandi
+              <h2 className="text-[15px] font-medium text-[#171717]">
+                Reset kata sandi
               </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Masukkan email akun Anda untuk menerima link pemulihan kata
-                sandi.
+              <p className="mt-1 text-xs text-[#737373]">
+                Masukkan email akun Anda untuk menerima link pemulihan
               </p>
             </div>
           )}
 
           {error && (
-            <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <div className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-[#dc2626]">
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0"
+                strokeWidth={1.5}
+              />
               <span>{error}</span>
             </div>
           )}
 
           {info && (
-            <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+            <div className="mb-4 flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-[#065f46]">
+              <CheckCircle2
+                className="mt-0.5 h-4 w-4 shrink-0"
+                strokeWidth={1.5}
+              />
               <span>{info}</span>
             </div>
           )}
@@ -237,12 +240,15 @@ function LoginForm() {
             <div>
               <label
                 htmlFor="email"
-                className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+                className="mb-2 block text-xs text-[#525252]"
               >
                 Email
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Mail
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]"
+                  strokeWidth={1.5}
+                />
                 <input
                   id="email"
                   type="email"
@@ -251,19 +257,19 @@ function LoginForm() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="nama@email.com"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-3 pl-10 pr-4 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                  className="h-10 w-full rounded-lg border border-black/[0.08] bg-white pl-9 pr-3 text-sm text-[#171717] placeholder:text-[#737373] outline-none transition-colors focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20"
                 />
               </div>
             </div>
 
             {mode !== "forgot" && (
               <div>
-                <div className="mb-1.5 flex items-center justify-between">
+                <div className="mb-2 flex items-center justify-between">
                   <label
                     htmlFor="password"
-                    className="block text-xs font-semibold uppercase tracking-wide text-slate-500"
+                    className="block text-xs text-[#525252]"
                   >
-                    Kata Sandi
+                    Kata sandi
                   </label>
                   {mode === "login" && (
                     <button
@@ -273,14 +279,17 @@ function LoginForm() {
                         setError(null);
                         setInfo(null);
                       }}
-                      className="text-xs font-semibold text-emerald-600 hover:underline"
+                      className="text-xs text-[#525252] transition-colors hover:text-[#171717]"
                     >
-                      Lupa kata sandi?
+                      Lupa kata sandi
                     </button>
                   )}
                 </div>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Lock
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]"
+                    strokeWidth={1.5}
+                  />
                   <input
                     id="password"
                     type={showPassword ? "text" : "password"}
@@ -292,18 +301,18 @@ function LoginForm() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Minimal 6 karakter"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-3 pl-10 pr-11 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                    className="h-10 w-full rounded-lg border border-black/[0.08] bg-white pl-9 pr-10 text-sm text-[#171717] placeholder:text-[#737373] outline-none transition-colors focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-600"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[#737373] transition-colors hover:text-[#171717]"
                     aria-label="Tampilkan atau sembunyikan kata sandi"
                   >
                     {showPassword ? (
-                      <EyeOff className="h-4 w-4" />
+                      <EyeOff className="h-4 w-4" strokeWidth={1.5} />
                     ) : (
-                      <Eye className="h-4 w-4" />
+                      <Eye className="h-4 w-4" strokeWidth={1.5} />
                     )}
                   </button>
                 </div>
@@ -314,12 +323,15 @@ function LoginForm() {
               <div>
                 <label
                   htmlFor="confirm-password"
-                  className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+                  className="mb-2 block text-xs text-[#525252]"
                 >
-                  Konfirmasi Kata Sandi
+                  Konfirmasi kata sandi
                 </label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Lock
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]"
+                    strokeWidth={1.5}
+                  />
                   <input
                     id="confirm-password"
                     type={showPassword ? "text" : "password"}
@@ -329,7 +341,7 @@ function LoginForm() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Ulangi kata sandi"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-3 pl-10 pr-4 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                    className="h-10 w-full rounded-lg border border-black/[0.08] bg-white pl-9 pr-3 text-sm text-[#171717] placeholder:text-[#737373] outline-none transition-colors focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20"
                   />
                 </div>
               </div>
@@ -338,14 +350,14 @@ function LoginForm() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 text-sm font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:bg-emerald-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#047857] text-sm font-medium text-white transition-colors duration-150 hover:bg-[#065f46] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {mode === "login"
-                ? "Masuk ke DompetKu"
+                ? "Masuk"
                 : mode === "register"
-                  ? "Buat Akun Sekarang"
-                  : "Kirim Link Reset"}
+                  ? "Buat akun"
+                  : "Kirim link reset"}
             </button>
           </form>
 
@@ -356,16 +368,15 @@ function LoginForm() {
                 setMode("login");
                 setError(null);
               }}
-              className="mt-4 w-full text-center text-xs font-semibold text-slate-500 hover:text-emerald-600"
+              className="mt-4 w-full text-center text-xs text-[#525252] transition-colors hover:text-[#171717]"
             >
-              Kembali ke halaman Masuk
+              Kembali ke halaman masuk
             </button>
           )}
 
           {mode === "register" && (
-            <p className="mt-4 text-center text-xs text-slate-500">
-              Kategori pemasukan, pengeluaran, dan sumber dana dasar akan dibuat
-              otomatis untuk akun baru Anda.
+            <p className="mt-4 text-center text-xs text-[#737373]">
+              Kategori dan sumber dana dasar dibuat otomatis untuk akun baru
             </p>
           )}
         </div>
@@ -378,8 +389,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-dvh items-center justify-center bg-slate-50">
-          <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
+        <div className="flex min-h-dvh items-center justify-center bg-[#fafafa]">
+          <Loader2 className="h-5 w-5 animate-spin text-[#737373]" />
         </div>
       }
     >

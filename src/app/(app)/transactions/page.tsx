@@ -1,23 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  ArrowDownLeft,
-  ArrowLeftRight,
-  ArrowUpRight,
-  Plus,
-  Search,
-} from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useAppData } from "@/components/AppShell";
 import { MonthCategoryFilter } from "@/components/MonthCategoryFilter";
 import {
   formatDateHeading,
   formatIDR,
+  formatMonthLabel,
   getCurrentMonthISO,
   getMonthDateRange,
 } from "@/lib/format";
-import { DynamicIcon } from "@/lib/icons";
 import type {
   Transaction,
   TransactionType,
@@ -149,24 +143,24 @@ export default function TransactionsPage() {
   }, [transactions]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+          <p className="font-mono text-xs text-[#737373]">
+            {formatMonthLabel(month)}
+          </p>
+          <h1 className="mt-1 text-[28px] font-medium leading-[1.15] text-[#171717]">
             Transaksi
           </h1>
-          <p className="text-sm text-slate-500">
-            Catat dan pantau seluruh pemasukan, pengeluaran, serta transfer.
-          </p>
         </div>
         <button
           type="button"
           onClick={() => openTransactionModal(null)}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:bg-emerald-700 active:scale-[0.98]"
+          className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#047857] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#065f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 focus-visible:ring-offset-2"
         >
-          <Plus className="h-4 w-4 stroke-[2.5]" />
-          Catat Transaksi
+          <Plus className="h-4 w-4" strokeWidth={1.75} />
+          Catat transaksi
         </button>
       </div>
 
@@ -180,8 +174,8 @@ export default function TransactionsPage() {
       />
 
       {/* Filter Tipe + Search */}
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-1 rounded-lg border border-black/[0.08] bg-[#f4f4f5] p-1">
           {(
             [
               { value: "ALL", label: "Semua" },
@@ -194,10 +188,10 @@ export default function TransactionsPage() {
               key={item.value}
               type="button"
               onClick={() => setTypeFilter(item.value)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`h-8 rounded-md px-3 text-xs transition-colors duration-150 ${
                 typeFilter === item.value
-                  ? "bg-slate-900 text-white shadow-xs"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                  ? "bg-white font-medium text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                  : "text-[#525252] hover:text-[#171717]"
               }`}
             >
               {item.label}
@@ -206,42 +200,39 @@ export default function TransactionsPage() {
         </div>
 
         <div className="relative sm:w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]"
+            strokeWidth={1.5}
+          />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari catatan, kategori, akun..."
-            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 outline-none transition focus:border-emerald-500"
+            placeholder="Cari transaksi"
+            className="h-9 w-full rounded-lg border border-black/[0.08] bg-white pl-9 pr-3 text-sm text-[#171717] placeholder:text-[#737373] outline-none transition-colors focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20"
           />
         </div>
       </div>
 
       {/* Ringkasan Periode */}
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs sm:p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-            Pemasukan
-          </p>
-          <p className="tabular-nums mt-1 text-sm font-extrabold text-emerald-600 sm:text-lg">
+      <div className="grid grid-cols-3 gap-4">
+        <div className="rounded-xl border border-black/[0.08] bg-white p-4">
+          <p className="text-xs text-[#737373]">Pemasukan</p>
+          <p className="tabular-nums mt-2 text-base font-medium text-[#15803d] sm:text-xl">
             +{formatIDR(totals.income)}
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs sm:p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-            Pengeluaran
-          </p>
-          <p className="tabular-nums mt-1 text-sm font-extrabold text-rose-600 sm:text-lg">
+        <div className="rounded-xl border border-black/[0.08] bg-white p-4">
+          <p className="text-xs text-[#737373]">Pengeluaran</p>
+          <p className="tabular-nums mt-2 text-base font-medium text-[#dc2626] sm:text-xl">
             -{formatIDR(totals.expense)}
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs sm:p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-            Selisih
-          </p>
+        <div className="rounded-xl border border-black/[0.08] bg-white p-4">
+          <p className="text-xs text-[#737373]">Selisih</p>
           <p
-            className={`tabular-nums mt-1 text-sm font-extrabold sm:text-lg ${
-              totals.net >= 0 ? "text-slate-900" : "text-rose-600"
+            className={`tabular-nums mt-2 text-base font-medium sm:text-xl ${
+              totals.net >= 0 ? "text-[#171717]" : "text-[#dc2626]"
             }`}
           >
             {totals.net > 0 ? "+" : ""}
@@ -256,25 +247,25 @@ export default function TransactionsPage() {
           {[1, 2, 3, 4].map((n) => (
             <div
               key={n}
-              className="h-20 animate-pulse rounded-2xl border border-slate-200 bg-white"
+              className="h-16 animate-pulse rounded-xl border border-black/[0.08] bg-white"
             />
           ))}
         </div>
       ) : groupedByDate.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <p className="font-semibold text-slate-700">
+        <div className="rounded-xl border border-dashed border-black/[0.12] bg-white p-10 text-center">
+          <p className="text-sm font-medium text-[#171717]">
             Belum ada transaksi untuk filter ini
           </p>
-          <p className="mt-1 text-sm text-slate-500">
-            Klik tombol di bawah atau tombol + untuk mulai mencatat transaksi.
+          <p className="mt-1 text-xs text-[#737373]">
+            Ubah filter bulan atau catat transaksi baru
           </p>
           <button
             type="button"
             onClick={() => openTransactionModal(null)}
-            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+            className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-[#047857] px-4 text-sm font-medium text-white transition-colors hover:bg-[#065f46]"
           >
-            <Plus className="h-4 w-4" />
-            Catat Transaksi
+            <Plus className="h-4 w-4" strokeWidth={1.75} />
+            Catat transaksi
           </button>
         </div>
       ) : (
@@ -282,19 +273,19 @@ export default function TransactionsPage() {
           {groupedByDate.map((group) => (
             <section
               key={group.date}
-              className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs"
+              className="overflow-hidden rounded-xl border border-black/[0.08] bg-white"
             >
-              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-2.5">
-                <span className="text-xs font-bold text-slate-600">
+              <div className="flex h-10 items-center justify-between border-b border-black/[0.06] bg-[#fafafa] px-4">
+                <span className="text-xs font-medium text-[#525252]">
                   {formatDateHeading(group.date)}
                 </span>
                 <span
-                  className={`tabular-nums text-xs font-bold ${
+                  className={`tabular-nums font-mono text-xs ${
                     group.dayNet > 0
-                      ? "text-emerald-600"
+                      ? "text-[#15803d]"
                       : group.dayNet < 0
-                        ? "text-rose-600"
-                        : "text-slate-400"
+                        ? "text-[#dc2626]"
+                        : "text-[#737373]"
                   }`}
                 >
                   {group.dayNet > 0 ? "+" : ""}
@@ -302,79 +293,52 @@ export default function TransactionsPage() {
                 </span>
               </div>
 
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-black/[0.06]">
                 {group.items.map((tx) => {
                   const isTransfer = tx.type === "TRANSFER";
                   const isIncome = tx.type === "INCOME";
-                  const badgeColor = isTransfer
-                    ? "#4f46e5"
-                    : tx.category?.color ?? "#64748b";
+                  const dotColor = isTransfer
+                    ? "#737373"
+                    : tx.category?.color ?? "#737373";
                   const title = isTransfer
                     ? `Transfer ke ${tx.to_account?.name ?? "Akun"}`
-                    : tx.category?.name ?? "Tanpa Kategori";
+                    : tx.category?.name ?? "Tanpa kategori";
 
                   return (
                     <button
                       key={tx.id}
                       type="button"
                       onClick={() => openTransactionModal(tx)}
-                      className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-slate-50 active:bg-slate-100"
+                      className="flex min-h-14 w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors duration-150 hover:bg-[#f4f4f5]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#047857]/40"
                     >
-                      <div className="flex min-w-0 items-center gap-3.5">
-                        <div
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                          style={{
-                            backgroundColor: `${badgeColor}18`,
-                            color: badgeColor,
-                          }}
-                        >
-                          {isTransfer ? (
-                            <ArrowLeftRight className="h-4 w-4" />
-                          ) : (
-                            <DynamicIcon
-                              name={tx.category?.icon ?? "tag"}
-                              className="h-4 w-4"
-                            />
-                          )}
-                        </div>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: dotColor }}
+                        />
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-slate-900">
+                          <p className="truncate text-sm font-medium text-[#171717]">
                             {title}
                           </p>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">
-                              {tx.account?.name ?? "Sumber Dana"}
-                            </span>
-                            {tx.note && (
-                              <span className="truncate text-slate-400">
-                                • {tx.note}
-                              </span>
-                            )}
-                          </div>
+                          <p className="truncate text-xs text-[#737373]">
+                            {tx.account?.name ?? "Sumber dana"}
+                            {tx.note ? ` — ${tx.note}` : ""}
+                          </p>
                         </div>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        <span
-                          className={`tabular-nums text-sm font-extrabold sm:text-base ${
-                            isIncome
-                              ? "text-emerald-600"
-                              : isTransfer
-                                ? "text-indigo-600"
-                                : "text-rose-600"
-                          }`}
-                        >
-                          {isIncome ? "+" : isTransfer ? "" : "-"}
-                          {formatIDR(tx.amount)}
-                        </span>
-                        {isIncome ? (
-                          <ArrowDownLeft className="hidden h-4 w-4 text-emerald-500 sm:block" />
-                        ) : isTransfer ? (
-                          <ArrowLeftRight className="hidden h-4 w-4 text-indigo-400 sm:block" />
-                        ) : (
-                          <ArrowUpRight className="hidden h-4 w-4 text-rose-400 sm:block" />
-                        )}
-                      </div>
+                      <span
+                        className={`tabular-nums shrink-0 text-sm font-medium ${
+                          isIncome
+                            ? "text-[#15803d]"
+                            : isTransfer
+                              ? "text-[#525252]"
+                              : "text-[#dc2626]"
+                        }`}
+                      >
+                        {isIncome ? "+" : isTransfer ? "" : "-"}
+                        {formatIDR(tx.amount)}
+                      </span>
                     </button>
                   );
                 })}

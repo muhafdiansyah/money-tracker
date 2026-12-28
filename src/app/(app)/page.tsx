@@ -2,24 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowDownLeft,
-  ArrowLeftRight,
-  ArrowRight,
-  ArrowUpRight,
-  PiggyBank,
-  Plus,
-  TrendingDown,
-  TrendingUp,
-  Wallet,
-} from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -36,7 +23,6 @@ import {
   getCurrentMonthISO,
   getMonthDateRange,
 } from "@/lib/format";
-import { DynamicIcon } from "@/lib/icons";
 import {
   ACCOUNT_TYPE_LABELS,
   type CategoryType,
@@ -102,7 +88,6 @@ export default function DashboardPage() {
     [categories]
   );
 
-  // Jika user memilih filter kategori spesifik, selaraskan tab breakdown secara otomatis
   const selectedCategory = categoryId ? categoryMap.get(categoryId) : null;
   const effectiveBreakdownType: CategoryType =
     selectedCategory?.type ?? breakdownType;
@@ -138,11 +123,10 @@ export default function DashboardPage() {
     return { income, expense, net, savingsRate };
   }, [transactions]);
 
-  // Data grafik komposisi per kategori
   const categoryBreakdown = useMemo(() => {
     const map = new Map<
       string,
-      { id: string; name: string; color: string; icon: string; total: number }
+      { id: string; name: string; color: string; total: number }
     >();
 
     for (const tx of transactions) {
@@ -154,9 +138,8 @@ export default function DashboardPage() {
       } else {
         map.set(key, {
           id: key,
-          name: tx.category?.name ?? "Tanpa Kategori",
-          color: tx.category?.color ?? "#94a3b8",
-          icon: tx.category?.icon ?? "tag",
+          name: tx.category?.name ?? "Tanpa kategori",
+          color: tx.category?.color ?? "#737373",
           total: tx.amount,
         });
       }
@@ -171,7 +154,6 @@ export default function DashboardPage() {
     }));
   }, [transactions, effectiveBreakdownType]);
 
-  // Data grafik tren (per tanggal saat filter bulan aktif, per bulan saat "Semua Bulan")
   const trendData = useMemo(() => {
     const map = new Map<
       string,
@@ -203,29 +185,29 @@ export default function DashboardPage() {
   }, [transactions, month]);
 
   const recentTransactions = useMemo(
-    () => transactions.slice(0, 6),
+    () => transactions.slice(0, 7),
     [transactions]
   );
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-            Dashboard Keuangan
-          </h1>
-          <p className="text-sm text-slate-500">
-            Ringkasan arus kas, kategori, dan saldo seluruh sumber dana Anda.
+          <p className="font-mono text-xs text-[#737373]">
+            {formatMonthLabel(month)}
           </p>
+          <h1 className="mt-1 text-[28px] font-medium leading-[1.15] text-[#171717]">
+            Ringkasan
+          </h1>
         </div>
         <button
           type="button"
           onClick={() => openTransactionModal(null)}
-          className="hidden items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:bg-emerald-700 active:scale-[0.98] sm:inline-flex"
+          className="hidden h-9 items-center justify-center gap-2 rounded-lg bg-[#047857] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#065f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 focus-visible:ring-offset-2 sm:inline-flex"
         >
-          <Plus className="h-4 w-4 stroke-[2.5]" />
-          Catat Transaksi
+          <Plus className="h-4 w-4" strokeWidth={1.75} />
+          Catat transaksi
         </button>
       </div>
 
@@ -238,167 +220,152 @@ export default function DashboardPage() {
         categories={categories}
       />
 
-      {/* 4 Kartu KPI */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <div className="col-span-2 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-md shadow-emerald-900/10 sm:col-span-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-emerald-100">
-              Total Saldo Aktif
-            </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/15">
-              <Wallet className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="tabular-nums mt-3 text-2xl font-extrabold tracking-tight">
+      {/* 4 Kartu KPI — angka saja, tanpa ikon dekoratif atau gradien */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="col-span-2 rounded-xl border border-black/[0.08] bg-white p-5 sm:col-span-1">
+          <p className="text-xs text-[#737373]">Total saldo aktif</p>
+          <p className="tabular-nums mt-3 text-[26px] font-medium leading-none text-[#171717]">
             {formatIDR(totalAssets)}
           </p>
-          <p className="mt-1 text-xs text-emerald-100">
-            Dari {activeAccounts.length} sumber dana
+          <p className="mt-2 text-xs text-[#737373]">
+            {activeAccounts.length} sumber dana
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">
-              Pemasukan
-            </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <TrendingUp className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="tabular-nums mt-3 text-lg font-extrabold text-emerald-600 sm:text-2xl">
+        <div className="rounded-xl border border-black/[0.08] bg-white p-5">
+          <p className="text-xs text-[#737373]">Pemasukan</p>
+          <p className="tabular-nums mt-3 text-[22px] font-medium leading-none text-[#15803d] sm:text-[26px]">
             {formatIDR(kpi.income)}
           </p>
-          <p className="mt-1 truncate text-xs text-slate-400">
+          <p className="mt-2 truncate text-xs text-[#737373]">
             {formatMonthLabel(month)}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">
-              Pengeluaran
-            </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
-              <TrendingDown className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="tabular-nums mt-3 text-lg font-extrabold text-rose-600 sm:text-2xl">
+        <div className="rounded-xl border border-black/[0.08] bg-white p-5">
+          <p className="text-xs text-[#737373]">Pengeluaran</p>
+          <p className="tabular-nums mt-3 text-[22px] font-medium leading-none text-[#dc2626] sm:text-[26px]">
             {formatIDR(kpi.expense)}
           </p>
-          <p className="mt-1 truncate text-xs text-slate-400">
+          <p className="mt-2 truncate text-xs text-[#737373]">
             {formatMonthLabel(month)}
           </p>
         </div>
 
-        <div className="col-span-2 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:col-span-1 sm:p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">
-              Arus Kas Bersih
-            </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <PiggyBank className="h-4 w-4" />
-            </span>
-          </div>
+        <div className="col-span-2 rounded-xl border border-black/[0.08] bg-white p-5 sm:col-span-1">
+          <p className="text-xs text-[#737373]">Arus kas bersih</p>
           <p
-            className={`tabular-nums mt-3 text-xl font-extrabold sm:text-2xl ${
-              kpi.net >= 0 ? "text-slate-900" : "text-rose-600"
+            className={`tabular-nums mt-3 text-[22px] font-medium leading-none sm:text-[26px] ${
+              kpi.net >= 0 ? "text-[#171717]" : "text-[#dc2626]"
             }`}
           >
             {kpi.net > 0 ? "+" : ""}
             {formatIDR(kpi.net)}
           </p>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-2 text-xs text-[#737373]">
             {kpi.savingsRate !== null
-              ? `Rasio tabungan: ${kpi.savingsRate}%`
+              ? `Rasio tabungan ${kpi.savingsRate}%`
               : "Belum ada pemasukan"}
           </p>
         </div>
       </div>
 
-      {/* Grafik Tren & Komposisi Kategori */}
+      {/* Grafik Utama (Arus Kas) + Daftar Peringkat Kategori */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Grafik Tren Arus Kas */}
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs lg:col-span-7">
-          <div className="mb-4 flex items-center justify-between">
+        {/* Main Chart */}
+        <section className="rounded-xl border border-black/[0.08] bg-white p-5 lg:col-span-8">
+          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-slate-900">
-                Tren Arus Kas
+              <h2 className="text-[15px] font-medium text-[#171717]">
+                Arus kas
               </h2>
-              <p className="text-xs text-slate-500">
-                Perbandingan pemasukan &amp; pengeluaran (
-                {formatMonthLabel(month)})
+              <p className="mt-1 text-xs text-[#737373]">
+                Pemasukan dan pengeluaran pada {formatMonthLabel(month)}
               </p>
             </div>
-            <div className="flex items-center gap-3 text-xs font-semibold">
-              <span className="flex items-center gap-1.5 text-slate-600">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+            <div className="flex items-center gap-4 text-xs text-[#525252]">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-xs bg-[#047857]" />
                 Masuk
               </span>
-              <span className="flex items-center gap-1.5 text-slate-600">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-xs bg-[#a3a3a3]" />
                 Keluar
               </span>
             </div>
           </div>
 
           {loading ? (
-            <div className="h-64 animate-pulse rounded-xl bg-slate-100" />
+            <div className="h-[300px] animate-pulse rounded-lg bg-[#f4f4f5]" />
           ) : trendData.length === 0 ? (
-            <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 text-center">
-              <p className="text-sm font-semibold text-slate-600">
+            <div className="flex h-[300px] flex-col items-center justify-center rounded-lg border border-dashed border-black/[0.12] text-center">
+              <p className="text-sm font-medium text-[#525252]">
                 Belum ada data arus kas
               </p>
-              <p className="mt-1 text-xs text-slate-400">
-                Catat pemasukan atau pengeluaran untuk melihat grafik tren.
+              <p className="mt-1 text-xs text-[#737373]">
+                Catat pemasukan atau pengeluaran untuk menampilkan grafik
               </p>
             </div>
           ) : (
-            <div className="h-64 w-full">
+            <div className="h-[300px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={trendData}
-                  margin={{ top: 8, right: 4, left: -12, bottom: 0 }}
+                  margin={{ top: 8, right: 4, left: -8, bottom: 0 }}
+                  barGap={4}
                 >
                   <CartesianGrid
-                    strokeDasharray="3 3"
+                    strokeDasharray="2 3"
                     vertical={false}
-                    stroke="#e2e8f0"
+                    stroke="rgba(23,23,23,0.08)"
                   />
                   <XAxis
                     dataKey="label"
-                    tick={{ fontSize: 11, fill: "#64748b" }}
+                    tick={{
+                      fontSize: 11,
+                      fill: "#737373",
+                      fontFamily: "var(--font-mono)",
+                    }}
                     axisLine={false}
                     tickLine={false}
+                    dy={6}
                   />
                   <YAxis
                     tickFormatter={(v) => formatCompactIDR(Number(v))}
-                    tick={{ fontSize: 11, fill: "#64748b" }}
+                    tick={{
+                      fontSize: 11,
+                      fill: "#737373",
+                      fontFamily: "var(--font-mono)",
+                    }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
+                    cursor={{ fill: "rgba(23,23,23,0.03)" }}
                     formatter={(value, name) => [
                       formatIDR(Number(value)),
                       name === "income" ? "Pemasukan" : "Pengeluaran",
                     ]}
                     contentStyle={{
-                      borderRadius: "12px",
-                      border: "1px solid #e2e8f0",
+                      borderRadius: "8px",
+                      border: "1px solid rgba(23,23,23,0.08)",
+                      boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
                       fontSize: "12px",
+                      fontFamily: "var(--font-sans)",
+                      color: "#171717",
                     }}
                   />
                   <Bar
                     dataKey="income"
-                    fill="#10b981"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={28}
+                    fill="#047857"
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={24}
                   />
                   <Bar
                     dataKey="expense"
-                    fill="#f43f5e"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={28}
+                    fill="#a3a3a3"
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={24}
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -406,30 +373,29 @@ export default function DashboardPage() {
           )}
         </section>
 
-        {/* Grafik Komposisi Kategori */}
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs lg:col-span-5">
+        {/* Ranked Category Breakdown List */}
+        <section className="rounded-xl border border-black/[0.08] bg-white p-5 lg:col-span-4">
           <div className="mb-4 flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-slate-900">
-                Per Kategori
+              <h2 className="text-[15px] font-medium text-[#171717]">
+                Per kategori
               </h2>
-              <p className="text-xs text-slate-500">
-                Distribusi{" "}
+              <p className="mt-1 text-xs text-[#737373]">
                 {effectiveBreakdownType === "EXPENSE"
-                  ? "pengeluaran"
-                  : "pemasukan"}
+                  ? "Pengeluaran"
+                  : "Pemasukan"}
               </p>
             </div>
 
             {!selectedCategory && (
-              <div className="flex rounded-xl bg-slate-100 p-0.5 text-xs font-semibold">
+              <div className="flex rounded-lg border border-black/[0.08] bg-[#f4f4f5] p-0.5 text-xs">
                 <button
                   type="button"
                   onClick={() => setBreakdownType("EXPENSE")}
-                  className={`rounded-lg px-2.5 py-1 transition ${
+                  className={`rounded-md px-2.5 py-1 transition-colors ${
                     breakdownType === "EXPENSE"
-                      ? "bg-white text-rose-600 shadow-xs"
-                      : "text-slate-500"
+                      ? "bg-white font-medium text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                      : "text-[#737373] hover:text-[#171717]"
                   }`}
                 >
                   Keluar
@@ -437,10 +403,10 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => setBreakdownType("INCOME")}
-                  className={`rounded-lg px-2.5 py-1 transition ${
+                  className={`rounded-md px-2.5 py-1 transition-colors ${
                     breakdownType === "INCOME"
-                      ? "bg-white text-emerald-600 shadow-xs"
-                      : "text-slate-500"
+                      ? "bg-white font-medium text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                      : "text-[#737373] hover:text-[#171717]"
                   }`}
                 >
                   Masuk
@@ -450,79 +416,57 @@ export default function DashboardPage() {
           </div>
 
           {loading ? (
-            <div className="h-64 animate-pulse rounded-xl bg-slate-100" />
+            <div className="space-y-4">
+              {[1, 2, 3, 4].map((n) => (
+                <div
+                  key={n}
+                  className="h-8 animate-pulse rounded-md bg-[#f4f4f5]"
+                />
+              ))}
+            </div>
           ) : categoryBreakdown.length === 0 ? (
-            <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 text-center">
-              <p className="text-sm font-semibold text-slate-600">
-                Belum ada data kategori
+            <div className="flex h-[240px] flex-col items-center justify-center rounded-lg border border-dashed border-black/[0.12] text-center">
+              <p className="text-sm font-medium text-[#525252]">
+                Belum ada data
               </p>
-              <p className="mt-1 text-xs text-slate-400">
-                Ubah filter bulan atau tambahkan transaksi baru.
+              <p className="mt-1 text-xs text-[#737373]">
+                Ubah filter atau catat transaksi baru
               </p>
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="h-44 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={categoryBreakdown}
-                      dataKey="total"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={48}
-                      outerRadius={74}
-                      paddingAngle={2}
-                    >
-                      {categoryBreakdown.map((entry) => (
-                        <Cell key={entry.id} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(value) => formatIDR(Number(value))}
-                      contentStyle={{
-                        borderRadius: "12px",
-                        border: "1px solid #e2e8f0",
-                        fontSize: "12px",
-                      }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-
-              <div className="max-h-44 space-y-2.5 overflow-y-auto pr-1">
-                {categoryBreakdown.map((item) => (
-                  <div key={item.id} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: item.color }}
-                        />
-                        <span className="truncate font-semibold text-slate-700">
-                          {item.name}
-                        </span>
-                      </div>
-                      <span className="tabular-nums shrink-0 font-bold text-slate-900">
-                        {formatIDR(item.total)}{" "}
-                        <span className="font-medium text-slate-400">
-                          ({item.percent}%)
-                        </span>
+              {categoryBreakdown.map((item) => (
+                <div key={item.id} className="space-y-2">
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span className="truncate text-[#171717]">
+                        {item.name}
                       </span>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                      <div
-                        className="h-full rounded-full transition-all"
-                        style={{
-                          width: `${item.percent}%`,
-                          backgroundColor: item.color,
-                        }}
-                      />
+                    <div className="flex shrink-0 items-baseline gap-2">
+                      <span className="tabular-nums font-mono text-xs text-[#737373]">
+                        {item.percent}%
+                      </span>
+                      <span className="tabular-nums text-sm font-medium text-[#171717]">
+                        {formatIDR(item.total)}
+                      </span>
                     </div>
                   </div>
-                ))}
-              </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#f4f4f5]">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${item.percent}%`,
+                        backgroundColor: item.color,
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </section>
@@ -530,54 +474,51 @@ export default function DashboardPage() {
 
       {/* Ringkasan Sumber Dana & Transaksi Terbaru */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Ringkasan Sumber Dana */}
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs lg:col-span-5">
+        {/* Sumber Dana */}
+        <section className="rounded-xl border border-black/[0.08] bg-white p-5 lg:col-span-5">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900">Sumber Dana</h2>
+            <h2 className="text-[15px] font-medium text-[#171717]">
+              Sumber dana
+            </h2>
             <Link
               href="/accounts"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 hover:text-emerald-700"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#525252] transition-colors hover:text-[#171717]"
             >
               Kelola
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
             </Link>
           </div>
 
           {activeAccounts.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-400">
-              Belum ada sumber dana aktif.
+            <p className="py-8 text-center text-sm text-[#737373]">
+              Belum ada sumber dana aktif
             </p>
           ) : (
-            <div className="space-y-2.5">
+            <div className="divide-y divide-black/[0.06]">
               {activeAccounts.map((acc) => (
                 <div
                   key={acc.id}
-                  className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/60 px-3.5 py-3"
+                  className="flex h-12 items-center justify-between gap-3"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <div
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-                      style={{
-                        backgroundColor: `${acc.color}18`,
-                        color: acc.color,
-                      }}
-                    >
-                      <DynamicIcon name={acc.icon} className="h-4 w-4" />
-                    </div>
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: acc.color }}
+                    />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-slate-900">
+                      <p className="truncate text-sm font-medium text-[#171717]">
                         {acc.name}
                       </p>
-                      <p className="text-[11px] font-medium text-slate-400">
+                      <p className="text-xs text-[#737373]">
                         {ACCOUNT_TYPE_LABELS[acc.type]}
                       </p>
                     </div>
                   </div>
                   <p
-                    className={`tabular-nums shrink-0 text-sm font-extrabold ${
+                    className={`tabular-nums shrink-0 text-sm font-medium ${
                       acc.current_balance < 0
-                        ? "text-rose-600"
-                        : "text-slate-900"
+                        ? "text-[#dc2626]"
+                        : "text-[#171717]"
                     }`}
                   >
                     {formatIDR(acc.current_balance)}
@@ -589,112 +530,91 @@ export default function DashboardPage() {
         </section>
 
         {/* Transaksi Terbaru */}
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs lg:col-span-7">
+        <section className="rounded-xl border border-black/[0.08] bg-white p-5 lg:col-span-7">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900">
-              Transaksi Terbaru
+            <h2 className="text-[15px] font-medium text-[#171717]">
+              Transaksi terbaru
             </h2>
             <Link
               href="/transactions"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 hover:text-emerald-700"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#525252] transition-colors hover:text-[#171717]"
             >
-              Lihat Semua
-              <ArrowRight className="h-3.5 w-3.5" />
+              Lihat semua
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
             </Link>
           </div>
 
           {loading ? (
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {[1, 2, 3, 4].map((n) => (
                 <div
                   key={n}
-                  className="h-14 animate-pulse rounded-xl bg-slate-100"
+                  className="h-12 animate-pulse rounded-lg bg-[#f4f4f5]"
                 />
               ))}
             </div>
           ) : recentTransactions.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 text-center">
-              <p className="text-sm font-semibold text-slate-600">
+              <p className="text-sm font-medium text-[#525252]">
                 Belum ada transaksi pada periode ini
               </p>
               <button
                 type="button"
                 onClick={() => openTransactionModal(null)}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg bg-[#047857] px-3 text-xs font-medium text-white transition-colors hover:bg-[#065f46]"
               >
-                <Plus className="h-3.5 w-3.5" />
-                Catat Sekarang
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Catat transaksi
               </button>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-black/[0.06]">
               {recentTransactions.map((tx) => {
                 const isTransfer = tx.type === "TRANSFER";
                 const isIncome = tx.type === "INCOME";
-                const color = isTransfer
-                  ? "#4f46e5"
-                  : tx.category?.color ?? "#64748b";
+                const dotColor = isTransfer
+                  ? "#737373"
+                  : tx.category?.color ?? "#737373";
                 const label = isTransfer
-                  ? `Transfer → ${tx.to_account?.name ?? "Akun"}`
-                  : tx.category?.name ?? "Tanpa Kategori";
+                  ? `Transfer ke ${tx.to_account?.name ?? "Akun"}`
+                  : tx.category?.name ?? "Tanpa kategori";
 
                 return (
                   <button
                     key={tx.id}
                     type="button"
                     onClick={() => openTransactionModal(tx)}
-                    className="flex w-full items-center justify-between gap-3 py-3 text-left transition hover:bg-slate-50/80"
+                    className="flex h-12 w-full items-center justify-between gap-3 rounded-md px-2 text-left transition-colors duration-150 hover:bg-[#f4f4f5]/70"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <div
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-                        style={{
-                          backgroundColor: `${color}18`,
-                          color,
-                        }}
-                      >
-                        {isTransfer ? (
-                          <ArrowLeftRight className="h-4 w-4" />
-                        ) : (
-                          <DynamicIcon
-                            name={tx.category?.icon ?? "tag"}
-                            className="h-4 w-4"
-                          />
-                        )}
-                      </div>
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: dotColor }}
+                      />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-slate-900">
+                        <p className="truncate text-sm font-medium text-[#171717]">
                           {label}
                         </p>
-                        <p className="truncate text-xs text-slate-400">
-                          {formatShortDate(tx.date)} •{" "}
-                          {tx.account?.name ?? "Sumber Dana"}
-                          {tx.note ? ` • ${tx.note}` : ""}
+                        <p className="truncate text-xs text-[#737373]">
+                          {formatShortDate(tx.date)} —{" "}
+                          {tx.account?.name ?? "Sumber dana"}
+                          {tx.note ? ` — ${tx.note}` : ""}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-1">
-                      <span
-                        className={`tabular-nums text-sm font-extrabold ${
-                          isIncome
-                            ? "text-emerald-600"
-                            : isTransfer
-                              ? "text-indigo-600"
-                              : "text-rose-600"
-                        }`}
-                      >
-                        {isIncome ? "+" : isTransfer ? "" : "-"}
-                        {formatIDR(tx.amount)}
-                      </span>
-                      {isIncome ? (
-                        <ArrowDownLeft className="h-3.5 w-3.5 text-emerald-500" />
-                      ) : isTransfer ? (
-                        <ArrowLeftRight className="h-3.5 w-3.5 text-indigo-400" />
-                      ) : (
-                        <ArrowUpRight className="h-3.5 w-3.5 text-rose-400" />
-                      )}
-                    </div>
+                    <span
+                      className={`tabular-nums shrink-0 text-sm font-medium ${
+                        isIncome
+                          ? "text-[#15803d]"
+                          : isTransfer
+                            ? "text-[#525252]"
+                            : "text-[#dc2626]"
+                      }`}
+                    >
+                      {isIncome ? "+" : isTransfer ? "" : "-"}
+                      {formatIDR(tx.amount)}
+                    </span>
                   </button>
                 );
               })}

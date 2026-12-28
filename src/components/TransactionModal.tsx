@@ -1,16 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  ArrowLeftRight,
-  ArrowDownLeft,
-  ArrowUpRight,
-  Calendar,
-  Loader2,
-  StickyNote,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Calendar, Loader2, StickyNote, Trash2, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
   formatCurrencyInput,
@@ -19,7 +10,6 @@ import {
   getYesterdayISO,
   parseCurrencyInput,
 } from "@/lib/format";
-import { DynamicIcon } from "@/lib/icons";
 import type {
   AccountWithBalance,
   Category,
@@ -97,7 +87,6 @@ export function TransactionModal({
     }
   }, [open, editingTransaction, categories, activeAccounts]);
 
-  // Sinkronkan kategori default ketika tab tipe diubah
   function handleTypeChange(nextType: TransactionType) {
     setType(nextType);
     setError(null);
@@ -120,24 +109,24 @@ export function TransactionModal({
     setError(null);
 
     if (amount <= 0) {
-      setError("Nominal transaksi harus lebih dari Rp 0.");
+      setError("Nominal transaksi harus lebih dari Rp 0");
       return;
     }
     if (!accountId) {
-      setError("Pilih sumber dana terlebih dahulu.");
+      setError("Pilih sumber dana terlebih dahulu");
       return;
     }
     if (type !== "TRANSFER" && !categoryId) {
-      setError("Pilih kategori terlebih dahulu.");
+      setError("Pilih kategori terlebih dahulu");
       return;
     }
     if (type === "TRANSFER") {
       if (!toAccountId) {
-        setError("Pilih sumber dana tujuan transfer.");
+        setError("Pilih sumber dana tujuan transfer");
         return;
       }
       if (toAccountId === accountId) {
-        setError("Sumber dana asal dan tujuan tidak boleh sama.");
+        setError("Sumber dana asal dan tujuan tidak boleh sama");
         return;
       }
     }
@@ -149,7 +138,7 @@ export function TransactionModal({
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
-        setError("Sesi berakhir. Silakan masuk kembali.");
+        setError("Sesi berakhir, silakan masuk kembali");
         return;
       }
 
@@ -180,7 +169,7 @@ export function TransactionModal({
       onSaved();
       onClose();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Gagal menyimpan transaksi.";
+      const msg = err instanceof Error ? err.message : "Gagal menyimpan transaksi";
       setError(msg);
     } finally {
       setSaving(false);
@@ -203,102 +192,79 @@ export function TransactionModal({
       onSaved();
       onClose();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Gagal menghapus transaksi.";
+      const msg = err instanceof Error ? err.message : "Gagal menghapus transaksi";
       setError(msg);
     } finally {
       setDeleting(false);
     }
   }
 
-  const accentBg =
-    type === "INCOME"
-      ? "bg-emerald-600 hover:bg-emerald-700"
-      : type === "TRANSFER"
-        ? "bg-indigo-600 hover:bg-indigo-700"
-        : "bg-rose-600 hover:bg-rose-700";
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-black/[0.08] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <h2 className="text-base font-bold text-slate-900">
-            {editingTransaction ? "Edit Transaksi" : "Catat Transaksi Baru"}
+        <div className="flex h-14 items-center justify-between border-b border-black/[0.06] px-5">
+          <h2 className="text-[15px] font-medium text-[#171717]">
+            {editingTransaction ? "Edit transaksi" : "Catat transaksi"}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-lg p-1.5 text-[#737373] transition-colors hover:bg-[#f4f4f5] hover:text-[#171717]"
             aria-label="Tutup"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
 
         {/* Body */}
         <form
           onSubmit={handleSubmit}
-          className="flex-1 space-y-5 overflow-y-auto px-5 py-4"
+          className="flex-1 space-y-5 overflow-y-auto px-5 py-5"
         >
           {/* Switcher Tipe Transaksi */}
-          <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-100 p-1">
-            <button
-              type="button"
-              onClick={() => handleTypeChange("EXPENSE")}
-              className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition sm:text-sm ${
-                type === "EXPENSE"
-                  ? "bg-rose-600 text-white shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <ArrowUpRight className="h-4 w-4" />
-              Pengeluaran
-            </button>
-            <button
-              type="button"
-              onClick={() => handleTypeChange("INCOME")}
-              className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition sm:text-sm ${
-                type === "INCOME"
-                  ? "bg-emerald-600 text-white shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <ArrowDownLeft className="h-4 w-4" />
-              Pemasukan
-            </button>
-            <button
-              type="button"
-              onClick={() => handleTypeChange("TRANSFER")}
-              className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition sm:text-sm ${
-                type === "TRANSFER"
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <ArrowLeftRight className="h-4 w-4" />
-              Transfer
-            </button>
+          <div className="grid grid-cols-3 gap-1 rounded-lg border border-black/[0.08] bg-[#f4f4f5] p-1">
+            {(
+              [
+                { value: "EXPENSE", label: "Pengeluaran" },
+                { value: "INCOME", label: "Pemasukan" },
+                { value: "TRANSFER", label: "Transfer" },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => handleTypeChange(item.value)}
+                className={`h-8 rounded-md text-xs transition-colors duration-150 ${
+                  type === item.value
+                    ? "bg-white font-medium text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                    : "text-[#525252] hover:text-[#171717]"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
 
           {error && (
-            <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-[#dc2626]">
               {error}
             </div>
           )}
 
           {/* Input Nominal Cepat */}
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <label className="mb-2 block text-xs text-[#525252]">
               Nominal (Rp)
             </label>
             <div className="relative">
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-base text-[#737373]">
                 Rp
               </span>
               <input
@@ -308,18 +274,17 @@ export function TransactionModal({
                 onChange={(e) => setAmount(parseCurrencyInput(e.target.value))}
                 placeholder="0"
                 autoFocus
-                className="tabular-nums w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-4 text-2xl font-extrabold text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10"
+                className="tabular-nums h-12 w-full rounded-lg border border-black/[0.08] bg-white pl-11 pr-4 text-2xl font-medium text-[#171717] outline-none transition-colors focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20"
               />
             </div>
 
-            {/* Tombol Cepat Tambah Nominal */}
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-2 flex flex-wrap gap-2">
               {QUICK_AMOUNTS.map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setAmount((prev) => prev + preset)}
-                  className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 active:scale-95"
+                  className="tabular-nums h-7 rounded-md border border-black/[0.08] bg-white px-2.5 font-mono text-xs text-[#525252] transition-colors hover:bg-[#f4f4f5] hover:text-[#171717]"
                 >
                   +{preset / 1000}rb
                 </button>
@@ -328,7 +293,7 @@ export function TransactionModal({
                 <button
                   type="button"
                   onClick={() => setAmount(0)}
-                  className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500 transition hover:bg-slate-200"
+                  className="h-7 rounded-md border border-black/[0.08] bg-[#f4f4f5] px-2.5 text-xs text-[#525252] transition-colors hover:text-[#171717]"
                 >
                   Reset
                 </button>
@@ -336,18 +301,18 @@ export function TransactionModal({
             </div>
           </div>
 
-          {/* Grid Pilih Kategori (1-tap) */}
+          {/* Grid Pilih Kategori */}
           {type !== "TRANSFER" && (
             <div>
-              <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Kategori {type === "INCOME" ? "Pemasukan" : "Pengeluaran"}
+              <label className="mb-2 block text-xs text-[#525252]">
+                Kategori {type === "INCOME" ? "pemasukan" : "pengeluaran"}
               </label>
               {filteredCategories.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500">
-                  Belum ada kategori. Tambahkan terlebih dahulu di menu Kategori.
+                <p className="rounded-lg border border-dashed border-black/[0.12] p-4 text-center text-xs text-[#737373]">
+                  Belum ada kategori. Tambahkan di menu Kategori
                 </p>
               ) : (
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {filteredCategories.map((cat) => {
                     const selected = categoryId === cat.id;
                     return (
@@ -355,26 +320,19 @@ export function TransactionModal({
                         key={cat.id}
                         type="button"
                         onClick={() => setCategoryId(cat.id)}
-                        className={`flex flex-col items-center gap-1.5 rounded-2xl border p-2.5 text-center transition active:scale-95 ${
+                        className={`flex h-9 items-center gap-2 rounded-lg border px-3 text-left text-xs transition-colors duration-150 ${
                           selected
-                            ? "border-slate-900 bg-slate-900 text-white shadow-sm"
-                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                            ? "border-[#171717] bg-[#171717] font-medium text-white"
+                            : "border-black/[0.08] bg-white text-[#171717] hover:bg-[#f4f4f5]"
                         }`}
                       >
                         <span
-                          className="flex h-8 w-8 items-center justify-center rounded-xl"
+                          className="h-2 w-2 shrink-0 rounded-full"
                           style={{
-                            backgroundColor: selected
-                              ? "rgba(255,255,255,0.18)"
-                              : `${cat.color}18`,
-                            color: selected ? "#ffffff" : cat.color,
+                            backgroundColor: selected ? "#ffffff" : cat.color,
                           }}
-                        >
-                          <DynamicIcon name={cat.icon} className="h-4 w-4" />
-                        </span>
-                        <span className="line-clamp-1 text-[11px] font-semibold">
-                          {cat.name}
-                        </span>
+                        />
+                        <span className="truncate">{cat.name}</span>
                       </button>
                     );
                   })}
@@ -386,17 +344,17 @@ export function TransactionModal({
           {/* Pilih Sumber Dana */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className={type === "TRANSFER" ? "" : "sm:col-span-2"}>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-                {type === "TRANSFER" ? "Dari Sumber Dana" : "Sumber Dana"}
+              <label className="mb-2 block text-xs text-[#525252]">
+                {type === "TRANSFER" ? "Dari sumber dana" : "Sumber dana"}
               </label>
               <select
                 value={accountId}
                 onChange={(e) => setAccountId(e.target.value)}
                 required
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white"
+                className="h-10 w-full rounded-lg border border-black/[0.08] bg-white px-3 text-sm text-[#171717] outline-none transition-colors focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20"
               >
                 <option value="" disabled>
-                  Pilih sumber dana...
+                  Pilih sumber dana
                 </option>
                 {activeAccounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
@@ -408,17 +366,17 @@ export function TransactionModal({
 
             {type === "TRANSFER" && (
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Ke Sumber Dana
+                <label className="mb-2 block text-xs text-[#525252]">
+                  Ke sumber dana
                 </label>
                 <select
                   value={toAccountId}
                   onChange={(e) => setToAccountId(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm font-medium text-slate-900 outline-none transition focus:border-indigo-500 focus:bg-white"
+                  className="h-10 w-full rounded-lg border border-black/[0.08] bg-white px-3 text-sm text-[#171717] outline-none transition-colors focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20"
                 >
                   <option value="" disabled>
-                    Pilih tujuan...
+                    Pilih tujuan
                   </option>
                   {activeAccounts
                     .filter((a) => a.id !== accountId)
@@ -435,52 +393,55 @@ export function TransactionModal({
           {/* Tanggal & Catatan */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Tanggal
-                </label>
-                <div className="flex gap-1.5">
+              <div className="mb-2 flex items-center justify-between">
+                <label className="text-xs text-[#525252]">Tanggal</label>
+                <div className="flex gap-2 text-xs">
                   <button
                     type="button"
                     onClick={() => setDate(getTodayISO())}
-                    className="text-[11px] font-semibold text-emerald-600 hover:underline"
+                    className="font-medium text-[#047857] hover:underline"
                   >
                     Hari ini
                   </button>
-                  <span className="text-slate-300">•</span>
                   <button
                     type="button"
                     onClick={() => setDate(getYesterdayISO())}
-                    className="text-[11px] font-semibold text-slate-500 hover:underline"
+                    className="text-[#737373] hover:text-[#171717]"
                   >
                     Kemarin
                   </button>
                 </div>
               </div>
               <div className="relative">
-                <Calendar className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Calendar
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]"
+                  strokeWidth={1.5}
+                />
                 <input
                   type="date"
                   required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white"
+                  className="h-10 w-full rounded-lg border border-black/[0.08] bg-white pl-9 pr-3 text-sm text-[#171717] outline-none transition-colors focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Catatan (Opsional)
+              <label className="mb-2 block text-xs text-[#525252]">
+                Catatan (opsional)
               </label>
               <div className="relative">
-                <StickyNote className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <StickyNote
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]"
+                  strokeWidth={1.5}
+                />
                 <input
                   type="text"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Contoh: Kopi pagi, Gaji bulan ini..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white"
+                  placeholder="Kopi pagi, gaji"
+                  className="h-10 w-full rounded-lg border border-black/[0.08] bg-white pl-9 pr-3 text-sm text-[#171717] placeholder:text-[#737373] outline-none transition-colors focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20"
                 />
               </div>
             </div>
@@ -493,12 +454,12 @@ export function TransactionModal({
                 type="button"
                 onClick={handleDelete}
                 disabled={deleting || saving}
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600 transition hover:bg-rose-100 disabled:opacity-50"
+                className="flex h-10 items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 text-sm font-medium text-[#dc2626] transition-colors hover:bg-red-50 disabled:opacity-50"
               >
                 {deleting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                 )}
                 Hapus
               </button>
@@ -506,10 +467,10 @@ export function TransactionModal({
             <button
               type="submit"
               disabled={saving || deleting}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold text-white shadow-sm transition active:scale-[0.99] disabled:opacity-60 ${accentBg}`}
+              className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-[#047857] text-sm font-medium text-white transition-colors hover:bg-[#065f46] disabled:opacity-60"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              {editingTransaction ? "Simpan Perubahan" : "Simpan Transaksi"}
+              {editingTransaction ? "Simpan perubahan" : "Simpan transaksi"}
             </button>
           </div>
         </form>

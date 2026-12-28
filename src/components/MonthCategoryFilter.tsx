@@ -32,9 +32,9 @@ export function MonthCategoryFilter({
   const isFiltered = month !== currentMonth || categoryId !== "";
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-xl border border-black/[0.08] bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
       {/* Filter Bulan */}
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() =>
@@ -42,23 +42,23 @@ export function MonthCategoryFilter({
               month === "ALL" ? shiftMonth(currentMonth, -1) : shiftMonth(month, -1)
             )
           }
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 active:scale-95"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#525252] transition-colors duration-150 hover:bg-[#f4f4f5] hover:text-[#171717] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40"
           aria-label="Bulan sebelumnya"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
         </button>
 
-        <div className="relative flex-1 sm:w-48 sm:flex-none">
+        <div className="relative flex-1 sm:w-44 sm:flex-none">
           {month === "ALL" ? (
             <button
               type="button"
               onClick={() => onMonthChange(currentMonth)}
-              className="flex h-10 w-full items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-sm font-semibold text-emerald-700"
+              className="flex h-9 w-full items-center justify-center rounded-lg border border-black/[0.08] bg-[#f4f4f5] px-3 text-sm font-medium text-[#171717]"
             >
-              Semua Bulan
+              Semua bulan
             </button>
           ) : (
-            <label className="relative flex h-10 w-full cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-800 hover:bg-slate-100">
+            <label className="relative flex h-9 w-full cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] bg-white px-3 text-sm font-medium text-[#171717] transition-colors hover:bg-[#f4f4f5]">
               <span>{formatMonthLabel(month)}</span>
               <input
                 type="month"
@@ -80,10 +80,10 @@ export function MonthCategoryFilter({
               month === "ALL" ? currentMonth : shiftMonth(month, 1)
             )
           }
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 active:scale-95"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#525252] transition-colors duration-150 hover:bg-[#f4f4f5] hover:text-[#171717] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40"
           aria-label="Bulan berikutnya"
         >
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
         </button>
 
         {allowAllMonths && (
@@ -92,10 +92,10 @@ export function MonthCategoryFilter({
             onClick={() =>
               onMonthChange(month === "ALL" ? currentMonth : "ALL")
             }
-            className={`h-10 shrink-0 rounded-xl border px-3 text-xs font-semibold transition ${
+            className={`h-9 shrink-0 rounded-lg border px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 ${
               month === "ALL"
-                ? "border-emerald-600 bg-emerald-600 text-white"
-                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                ? "border-[#171717] bg-[#171717] text-white"
+                : "border-black/[0.08] bg-white text-[#525252] hover:bg-[#f4f4f5] hover:text-[#171717]"
             }`}
           >
             Semua
@@ -106,14 +106,17 @@ export function MonthCategoryFilter({
       {/* Filter Kategori */}
       <div className="flex items-center gap-2">
         <div className="relative flex-1 sm:w-56 sm:flex-none">
-          <Filter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Filter
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]"
+            strokeWidth={1.5}
+          />
           <select
             value={categoryId}
             onChange={(e) => onCategoryChange(e.target.value)}
             aria-label="Filter kategori"
-            className="h-10 w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-8 text-sm font-medium text-slate-800 outline-none transition focus:border-emerald-500 focus:bg-white"
+            className="h-9 w-full appearance-none rounded-lg border border-black/[0.08] bg-white pl-9 pr-8 text-sm text-[#171717] outline-none transition-colors focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20"
           >
-            <option value="">Semua Kategori</option>
+            <option value="">Semua kategori</option>
             {expenseCategories.length > 0 && (
               <optgroup label="Pengeluaran">
                 {expenseCategories.map((c) => (
@@ -143,9 +146,9 @@ export function MonthCategoryFilter({
               onCategoryChange("");
             }}
             title="Reset filter ke bulan ini"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/[0.08] bg-white text-[#737373] transition-colors hover:bg-[#f4f4f5] hover:text-[#171717] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40"
           >
-            <RotateCcw className="h-4 w-4" />
+            <RotateCcw className="h-4 w-4" strokeWidth={1.5} />
           </button>
         )}
       </div>

@@ -8,7 +8,6 @@ import {
   Pencil,
   Plus,
   Trash2,
-  Wallet,
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -83,7 +82,7 @@ export default function AccountsPage() {
     setName("");
     setType("BANK");
     setInitialBalance(0);
-    setColor("#2563eb");
+    setColor("#047857");
     setIcon("landmark");
     setError(null);
     setModalOpen(true);
@@ -104,7 +103,7 @@ export default function AccountsPage() {
     e.preventDefault();
     setError(null);
     if (!name.trim()) {
-      setError("Nama sumber dana wajib diisi.");
+      setError("Nama sumber dana wajib diisi");
       return;
     }
 
@@ -114,7 +113,7 @@ export default function AccountsPage() {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (!user) throw new Error("Sesi berakhir, silakan masuk kembali.");
+      if (!user) throw new Error("Sesi berakhir, silakan masuk kembali");
 
       const payload = {
         user_id: user.id,
@@ -140,7 +139,7 @@ export default function AccountsPage() {
       setModalOpen(false);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Gagal menyimpan sumber dana."
+        err instanceof Error ? err.message : "Gagal menyimpan sumber dana"
       );
     } finally {
       setSaving(false);
@@ -188,48 +187,40 @@ export default function AccountsPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-            Sumber Dana
-          </h1>
-          <p className="text-sm text-slate-500">
-            Kelola rekening bank, e-wallet, investasi, dan kas tunai Anda.
+          <p className="font-mono text-xs text-[#737373]">
+            {activeAccounts.length} aktif
           </p>
+          <h1 className="mt-1 text-[28px] font-medium leading-[1.15] text-[#171717]">
+            Sumber dana
+          </h1>
         </div>
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:bg-emerald-700 active:scale-[0.98]"
+          className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#047857] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#065f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 focus-visible:ring-offset-2"
         >
-          <Plus className="h-4 w-4 stroke-[2.5]" />
-          Tambah Sumber Dana
+          <Plus className="h-4 w-4" strokeWidth={1.75} />
+          Tambah sumber dana
         </button>
       </div>
 
-      {/* Total Wealth Hero */}
-      <div className="rounded-3xl bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 p-6 text-white shadow-lg shadow-emerald-900/10">
-        <div className="flex items-center gap-2 text-emerald-100">
-          <Wallet className="h-4 w-4" />
-          <span className="text-xs font-semibold uppercase tracking-wider">
-            Total Saldo Aktif ({activeAccounts.length} Sumber Dana)
-          </span>
-        </div>
-        <p className="tabular-nums mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
+      {/* Total Balance Summary */}
+      <div className="rounded-xl border border-black/[0.08] bg-white p-6">
+        <p className="text-xs text-[#737373]">Total saldo aktif</p>
+        <p className="tabular-nums mt-2 text-[32px] font-medium leading-none text-[#171717]">
           {formatIDR(totalBalance)}
         </p>
 
         {summaryByType.length > 0 && (
-          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-black/[0.06] pt-4 sm:grid-cols-4">
             {summaryByType.map((item) => (
-              <div
-                key={item.type}
-                className="rounded-2xl bg-white/12 px-3.5 py-2.5 backdrop-blur-xs"
-              >
-                <p className="text-[11px] font-medium text-emerald-100">
+              <div key={item.type}>
+                <p className="text-xs text-[#737373]">
                   {item.label} ({item.count})
                 </p>
-                <p className="tabular-nums mt-0.5 text-sm font-bold text-white">
+                <p className="tabular-nums mt-1 text-sm font-medium text-[#171717]">
                   {formatIDR(item.total)}
                 </p>
               </div>
@@ -244,25 +235,25 @@ export default function AccountsPage() {
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-40 animate-pulse rounded-2xl border border-slate-200 bg-white"
+              className="h-36 animate-pulse rounded-xl border border-black/[0.08] bg-white"
             />
           ))}
         </div>
       ) : activeAccounts.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <p className="font-semibold text-slate-700">
+        <div className="rounded-xl border border-dashed border-black/[0.12] bg-white p-10 text-center">
+          <p className="text-sm font-medium text-[#171717]">
             Belum ada sumber dana aktif
           </p>
-          <p className="mt-1 text-sm text-slate-500">
-            Tambahkan rekening bank, e-wallet, atau portofolio investasi Anda.
+          <p className="mt-1 text-xs text-[#737373]">
+            Tambahkan rekening bank, e-wallet, atau portofolio investasi
           </p>
           <button
             type="button"
             onClick={openCreate}
-            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+            className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-[#047857] px-4 text-sm font-medium text-white transition-colors hover:bg-[#065f46]"
           >
-            <Plus className="h-4 w-4" />
-            Tambah Sumber Dana
+            <Plus className="h-4 w-4" strokeWidth={1.75} />
+            Tambah sumber dana
           </button>
         </div>
       ) : (
@@ -270,24 +261,21 @@ export default function AccountsPage() {
           {activeAccounts.map((acc) => (
             <div
               key={acc.id}
-              className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition hover:border-slate-300 hover:shadow-md"
+              className="flex flex-col justify-between rounded-xl border border-black/[0.08] bg-white p-5 transition-colors duration-150 hover:border-black/[0.16]"
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
-                    style={{
-                      backgroundColor: `${acc.color}18`,
-                      color: acc.color,
-                    }}
-                  >
-                    <DynamicIcon name={acc.icon} className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900">{acc.name}</h3>
-                    <span className="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: acc.color }}
+                  />
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-medium text-[#171717]">
+                      {acc.name}
+                    </h3>
+                    <p className="text-xs text-[#737373]">
                       {ACCOUNT_TYPE_LABELS[acc.type]}
-                    </span>
+                    </p>
                   </div>
                 </div>
 
@@ -295,15 +283,15 @@ export default function AccountsPage() {
                   <button
                     type="button"
                     onClick={() => openEdit(acc)}
-                    className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                    className="rounded-md p-1.5 text-[#737373] transition-colors hover:bg-[#f4f4f5] hover:text-[#171717]"
                     aria-label={`Edit ${acc.name}`}
                   >
-                    <Pencil className="h-4 w-4" />
+                    <Pencil className="h-4 w-4" strokeWidth={1.5} />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(acc)}
-                    className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                    className="rounded-md p-1.5 text-[#737373] transition-colors hover:bg-red-50 hover:text-[#dc2626]"
                     aria-label={
                       acc.transaction_count > 0
                         ? `Arsipkan ${acc.name}`
@@ -311,30 +299,32 @@ export default function AccountsPage() {
                     }
                   >
                     {acc.transaction_count > 0 ? (
-                      <Archive className="h-4 w-4" />
+                      <Archive className="h-4 w-4" strokeWidth={1.5} />
                     ) : (
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                     )}
                   </button>
                 </div>
               </div>
 
-              <div className="mt-5 border-t border-slate-100 pt-3.5">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                  Saldo Saat Ini
-                </p>
+              <div className="mt-5 border-t border-black/[0.06] pt-4">
+                <p className="text-xs text-[#737373]">Saldo saat ini</p>
                 <p
-                  className={`tabular-nums mt-0.5 text-xl font-extrabold ${
+                  className={`tabular-nums mt-1 text-xl font-medium ${
                     acc.current_balance < 0
-                      ? "text-rose-600"
-                      : "text-slate-900"
+                      ? "text-[#dc2626]"
+                      : "text-[#171717]"
                   }`}
                 >
                   {formatIDR(acc.current_balance)}
                 </p>
-                <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
-                  <span>Saldo awal: {formatIDR(acc.initial_balance)}</span>
-                  <span>{acc.transaction_count} transaksi</span>
+                <div className="mt-2 flex items-center justify-between text-xs text-[#737373]">
+                  <span className="tabular-nums">
+                    Awal {formatIDR(acc.initial_balance)}
+                  </span>
+                  <span className="tabular-nums font-mono">
+                    {acc.transaction_count} tx
+                  </span>
                 </div>
               </div>
             </div>
@@ -348,9 +338,9 @@ export default function AccountsPage() {
           <button
             type="button"
             onClick={() => setShowArchived((prev) => !prev)}
-            className="text-xs font-semibold text-slate-500 hover:text-slate-800"
+            className="text-xs font-medium text-[#525252] transition-colors hover:text-[#171717]"
           >
-            {showArchived ? "Sembunyikan" : "Tampilkan"} Sumber Dana Diarsipkan (
+            {showArchived ? "Sembunyikan" : "Tampilkan"} diarsipkan (
             {archivedAccounts.length})
           </button>
 
@@ -359,21 +349,23 @@ export default function AccountsPage() {
               {archivedAccounts.map((acc) => (
                 <div
                   key={acc.id}
-                  className="flex items-center justify-between rounded-2xl border border-dashed border-slate-300 bg-slate-100/60 p-4"
+                  className="flex items-center justify-between rounded-xl border border-dashed border-black/[0.12] bg-[#fafafa] p-4"
                 >
                   <div>
-                    <p className="font-semibold text-slate-700">{acc.name}</p>
-                    <p className="tabular-nums text-xs text-slate-500">
-                      {ACCOUNT_TYPE_LABELS[acc.type]} •{" "}
+                    <p className="text-sm font-medium text-[#525252]">
+                      {acc.name}
+                    </p>
+                    <p className="tabular-nums text-xs text-[#737373]">
+                      {ACCOUNT_TYPE_LABELS[acc.type]} —{" "}
                       {formatIDR(acc.current_balance)}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleArchiveToggle(acc)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-black/[0.08] bg-white px-3 text-xs font-medium text-[#171717] transition-colors hover:bg-[#f4f4f5]"
                   >
-                    <ArchiveRestore className="h-3.5 w-3.5" />
+                    <ArchiveRestore className="h-3.5 w-3.5" strokeWidth={1.5} />
                     Aktifkan
                   </button>
                 </div>
@@ -386,49 +378,50 @@ export default function AccountsPage() {
       {/* Create / Edit Modal */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-xs sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-black/[0.08] bg-white p-6 shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900">
-                {editing ? "Edit Sumber Dana" : "Tambah Sumber Dana"}
+              <h2 className="text-[15px] font-medium text-[#171717]">
+                {editing ? "Edit sumber dana" : "Tambah sumber dana"}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-lg p-1.5 text-[#737373] transition-colors hover:bg-[#f4f4f5] hover:text-[#171717]"
+                aria-label="Tutup"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
 
             {error && (
-              <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
+              <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-[#dc2626]">
                 {error}
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Nama Sumber Dana
+                <label className="mb-2 block text-xs text-[#525252]">
+                  Nama sumber dana
                 </label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Contoh: BCA, GoPay, Bibit, Dompet"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:bg-white"
+                  placeholder="BCA, GoPay, Bibit"
+                  className="h-10 w-full rounded-lg border border-black/[0.08] bg-white px-3 text-sm text-[#171717] placeholder:text-[#737373] outline-none transition-colors focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <label className="mb-2 block text-xs text-[#525252]">
                   Jenis
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -437,10 +430,10 @@ export default function AccountsPage() {
                       key={t}
                       type="button"
                       onClick={() => setType(t)}
-                      className={`rounded-xl border py-2 text-xs font-semibold transition ${
+                      className={`h-9 rounded-lg border text-xs transition-colors ${
                         type === t
-                          ? "border-emerald-600 bg-emerald-50 text-emerald-700"
-                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                          ? "border-[#171717] bg-[#171717] font-medium text-white"
+                          : "border-black/[0.08] bg-white text-[#525252] hover:bg-[#f4f4f5]"
                       }`}
                     >
                       {ACCOUNT_TYPE_LABELS[t]}
@@ -450,11 +443,11 @@ export default function AccountsPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Saldo Awal (Rp)
+                <label className="mb-2 block text-xs text-[#525252]">
+                  Saldo awal (Rp)
                 </label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm text-[#737373]">
                     Rp
                   </span>
                   <input
@@ -465,13 +458,13 @@ export default function AccountsPage() {
                       setInitialBalance(parseCurrencyInput(e.target.value))
                     }
                     placeholder="0"
-                    className="tabular-nums w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm font-bold text-slate-900 outline-none focus:border-emerald-500 focus:bg-white"
+                    className="tabular-nums h-10 w-full rounded-lg border border-black/[0.08] bg-white pl-10 pr-3 text-sm font-medium text-[#171717] outline-none transition-colors focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <label className="mb-2 block text-xs text-[#525252]">
                   Ikon
                 </label>
                 <div className="grid grid-cols-4 gap-2">
@@ -480,10 +473,10 @@ export default function AccountsPage() {
                       key={opt.key}
                       type="button"
                       onClick={() => setIcon(opt.key)}
-                      className={`flex flex-col items-center gap-1 rounded-xl border p-2 text-[11px] font-medium transition ${
+                      className={`flex flex-col items-center gap-1 rounded-lg border p-2 text-[11px] transition-colors ${
                         icon === opt.key
-                          ? "border-slate-900 bg-slate-900 text-white"
-                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                          ? "border-[#171717] bg-[#171717] text-white"
+                          : "border-black/[0.08] bg-white text-[#525252] hover:bg-[#f4f4f5]"
                       }`}
                     >
                       <DynamicIcon name={opt.key} className="h-4 w-4" />
@@ -494,8 +487,8 @@ export default function AccountsPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Warna
+                <label className="mb-2 block text-xs text-[#525252]">
+                  Warna penanda
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {COLOR_SWATCHES.map((swatch) => (
@@ -503,10 +496,10 @@ export default function AccountsPage() {
                       key={swatch}
                       type="button"
                       onClick={() => setColor(swatch)}
-                      className={`h-8 w-8 rounded-full transition ${
+                      className={`h-7 w-7 rounded-full transition-opacity ${
                         color === swatch
-                          ? "scale-110 ring-2 ring-slate-900 ring-offset-2"
-                          : "hover:scale-105"
+                          ? "ring-2 ring-[#171717] ring-offset-2"
+                          : "hover:opacity-80"
                       }`}
                       style={{ backgroundColor: swatch }}
                       aria-label={`Pilih warna ${swatch}`}
@@ -518,10 +511,10 @@ export default function AccountsPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60"
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#047857] text-sm font-medium text-white transition-colors hover:bg-[#065f46] disabled:opacity-60"
               >
                 {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                {editing ? "Simpan Perubahan" : "Tambah Sumber Dana"}
+                {editing ? "Simpan perubahan" : "Tambah sumber dana"}
               </button>
             </form>
           </div>
