@@ -10,10 +10,12 @@ import {
   Loader2,
   Lock,
   Mail,
+  Wallet,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupRequired } from "@/components/SetupRequired";
+import { ThemeToggle } from "@/components/ThemeProvider";
 
 function sanitizeNext(next: string | null): string {
   if (!next || !next.startsWith("/") || next.startsWith("//")) {
@@ -155,25 +157,34 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col justify-center bg-[#fafafa] px-4 py-10">
-      <div className="mx-auto w-full max-w-sm">
+    <div className="tactile-backdrop relative flex min-h-dvh flex-col justify-center px-4 py-10">
+      <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+        <ThemeToggle />
+      </div>
+
+      <div className="animate-tactile-in mx-auto w-full max-w-sm">
         {/* Brand */}
         <div className="mb-8">
-          <div className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-sm bg-[#047857]" />
-            <h1 className="text-lg font-semibold leading-none text-[#171717]">
+          <div className="mb-3 flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#3B82F6] text-white shadow-[0_6px_16px_-4px_rgba(59,130,246,0.6)]">
+              <Wallet className="h-4.5 w-4.5" strokeWidth={1.75} />
+            </div>
+            <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
               DompetKu
-            </h1>
+            </span>
           </div>
-          <p className="mt-2 text-sm text-[#525252]">
+          <h1 className="text-[32px] font-medium leading-[1.08] tracking-tight text-[var(--color-text-primary)]">
+            Akses akun
+          </h1>
+          <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
             Catatan keuangan pribadi untuk arus kas dan saldo rekening
           </p>
         </div>
 
         {/* Auth Card */}
-        <div className="rounded-xl border border-black/[0.08] bg-white p-6">
+        <div className="tactile-card p-6">
           {mode !== "forgot" ? (
-            <div className="mb-6 grid grid-cols-2 gap-1 rounded-lg border border-black/[0.08] bg-[#f4f4f5] p-1">
+            <div className="mb-6 grid grid-cols-2 gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
               <button
                 type="button"
                 onClick={() => {
@@ -181,13 +192,13 @@ function LoginForm() {
                   setError(null);
                   setInfo(null);
                 }}
-                className={`h-8 rounded-md text-xs transition-colors duration-150 ${
+                className={`h-8 rounded-md font-semibold transition-colors ${
                   mode === "login"
-                    ? "bg-white font-medium text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
-                    : "text-[#525252] hover:text-[#171717]"
+                    ? "bg-[#3B82F6]/20 text-[#3B82F6]"
+                    : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                 }`}
               >
-                Masuk
+                MASUK
               </button>
               <button
                 type="button"
@@ -196,41 +207,41 @@ function LoginForm() {
                   setError(null);
                   setInfo(null);
                 }}
-                className={`h-8 rounded-md text-xs transition-colors duration-150 ${
+                className={`h-8 rounded-md font-semibold transition-colors ${
                   mode === "register"
-                    ? "bg-white font-medium text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
-                    : "text-[#525252] hover:text-[#171717]"
+                    ? "bg-[#3B82F6]/20 text-[#3B82F6]"
+                    : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                 }`}
               >
-                Daftar baru
+                DAFTAR
               </button>
             </div>
           ) : (
             <div className="mb-5">
-              <h2 className="text-[15px] font-medium text-[#171717]">
+              <h2 className="text-base font-medium text-[var(--color-text-primary)]">
                 Reset kata sandi
               </h2>
-              <p className="mt-1 text-xs text-[#737373]">
-                Masukkan email akun Anda untuk menerima link pemulihan
+              <p className="mt-1 font-mono text-xs text-[var(--color-text-secondary)]">
+                Masukkan email akun untuk menerima link pemulihan
               </p>
             </div>
           )}
 
           {error && (
-            <div className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-[#dc2626]">
+            <div className="mb-4 flex items-start gap-2 rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-3 py-2 text-sm text-[var(--color-expense)]">
               <AlertCircle
                 className="mt-0.5 h-4 w-4 shrink-0"
-                strokeWidth={1.5}
+                strokeWidth={1.6}
               />
               <span>{error}</span>
             </div>
           )}
 
           {info && (
-            <div className="mb-4 flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-[#065f46]">
+            <div className="mb-4 flex items-start gap-2 rounded-lg border border-[var(--color-income-border)] bg-[var(--color-income-bg)] px-3 py-2 text-sm text-[var(--color-income)]">
               <CheckCircle2
                 className="mt-0.5 h-4 w-4 shrink-0"
-                strokeWidth={1.5}
+                strokeWidth={1.6}
               />
               <span>{info}</span>
             </div>
@@ -238,16 +249,13 @@ function LoginForm() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label
-                htmlFor="email"
-                className="mb-2 block text-xs text-[#525252]"
-              >
+              <label htmlFor="email" className="tactile-label mb-2 block">
                 Email
               </label>
               <div className="relative">
                 <Mail
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]"
-                  strokeWidth={1.5}
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]"
+                  strokeWidth={1.6}
                 />
                 <input
                   id="email"
@@ -257,7 +265,7 @@ function LoginForm() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="nama@email.com"
-                  className="h-10 w-full rounded-lg border border-black/[0.08] bg-white pl-9 pr-3 text-sm text-[#171717] placeholder:text-[#737373] outline-none transition-colors focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20"
+                  className="tactile-input h-10 w-full pl-9 pr-3 text-sm"
                 />
               </div>
             </div>
@@ -265,10 +273,7 @@ function LoginForm() {
             {mode !== "forgot" && (
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <label
-                    htmlFor="password"
-                    className="block text-xs text-[#525252]"
-                  >
+                  <label htmlFor="password" className="tactile-label">
                     Kata sandi
                   </label>
                   {mode === "login" && (
@@ -279,16 +284,16 @@ function LoginForm() {
                         setError(null);
                         setInfo(null);
                       }}
-                      className="text-xs text-[#525252] transition-colors hover:text-[#171717]"
+                      className="font-mono text-[11px] text-[var(--color-text-secondary)] transition-colors hover:text-[#3B82F6]"
                     >
-                      Lupa kata sandi
+                      Lupa sandi?
                     </button>
                   )}
                 </div>
                 <div className="relative">
                   <Lock
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]"
-                    strokeWidth={1.5}
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]"
+                    strokeWidth={1.6}
                   />
                   <input
                     id="password"
@@ -301,18 +306,18 @@ function LoginForm() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Minimal 6 karakter"
-                    className="h-10 w-full rounded-lg border border-black/[0.08] bg-white pl-9 pr-10 text-sm text-[#171717] placeholder:text-[#737373] outline-none transition-colors focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20"
+                    className="tactile-input h-10 w-full pl-9 pr-10 text-sm"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[#737373] transition-colors hover:text-[#171717]"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)]"
                     aria-label="Tampilkan atau sembunyikan kata sandi"
                   >
                     {showPassword ? (
-                      <EyeOff className="h-4 w-4" strokeWidth={1.5} />
+                      <EyeOff className="h-4 w-4" strokeWidth={1.6} />
                     ) : (
-                      <Eye className="h-4 w-4" strokeWidth={1.5} />
+                      <Eye className="h-4 w-4" strokeWidth={1.6} />
                     )}
                   </button>
                 </div>
@@ -323,14 +328,14 @@ function LoginForm() {
               <div>
                 <label
                   htmlFor="confirm-password"
-                  className="mb-2 block text-xs text-[#525252]"
+                  className="tactile-label mb-2 block"
                 >
-                  Konfirmasi kata sandi
+                  Konfirmasi sandi
                 </label>
                 <div className="relative">
                   <Lock
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]"
-                    strokeWidth={1.5}
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]"
+                    strokeWidth={1.6}
                   />
                   <input
                     id="confirm-password"
@@ -341,7 +346,7 @@ function LoginForm() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Ulangi kata sandi"
-                    className="h-10 w-full rounded-lg border border-black/[0.08] bg-white pl-9 pr-3 text-sm text-[#171717] placeholder:text-[#737373] outline-none transition-colors focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20"
+                    className="tactile-input h-10 w-full pl-9 pr-3 text-sm"
                   />
                 </div>
               </div>
@@ -350,14 +355,14 @@ function LoginForm() {
             <button
               type="submit"
               disabled={loading}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#047857] text-sm font-medium text-white transition-colors duration-150 hover:bg-[#065f46] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-colors hover:bg-[#2563EB] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {mode === "login"
                 ? "Masuk"
                 : mode === "register"
-                  ? "Buat akun"
-                  : "Kirim link reset"}
+                  ? "Buat Akun"
+                  : "Kirim Link Reset"}
             </button>
           </form>
 
@@ -368,14 +373,14 @@ function LoginForm() {
                 setMode("login");
                 setError(null);
               }}
-              className="mt-4 w-full text-center text-xs text-[#525252] transition-colors hover:text-[#171717]"
+              className="mt-4 w-full text-center font-mono text-xs text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
             >
               Kembali ke halaman masuk
             </button>
           )}
 
           {mode === "register" && (
-            <p className="mt-4 text-center text-xs text-[#737373]">
+            <p className="mt-4 text-center font-mono text-[11px] text-[var(--color-text-secondary)]">
               Kategori dan sumber dana dasar dibuat otomatis untuk akun baru
             </p>
           )}
@@ -389,8 +394,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-dvh items-center justify-center bg-[#fafafa]">
-          <Loader2 className="h-5 w-5 animate-spin text-[#737373]" />
+        <div className="tactile-backdrop flex min-h-dvh items-center justify-center">
+          <Loader2 className="h-5 w-5 animate-spin text-[#3B82F6]" />
         </div>
       }
     >

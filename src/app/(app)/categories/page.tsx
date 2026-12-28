@@ -1,7 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Loader2,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useAppData } from "@/components/AppShell";
 import {
@@ -41,7 +49,7 @@ export default function CategoriesPage() {
     setName("");
     setType(defaultType);
     setIcon(defaultType === "INCOME" ? "briefcase" : "utensils");
-    setColor(defaultType === "INCOME" ? "#047857" : "#d97706");
+    setColor(defaultType === "INCOME" ? "#22c55e" : "#ef4444");
     setError(null);
     setModalOpen(true);
   }
@@ -127,40 +135,43 @@ export default function CategoriesPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="animate-tactile-in space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-mono text-xs text-[#737373]">
-            {expenseCategories.length + incomeCategories.length} kategori
-          </p>
-          <h1 className="mt-1 text-[28px] font-medium leading-[1.15] text-[#171717]">
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-nested)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--color-text-secondary)]">
+            <span>{expenseCategories.length + incomeCategories.length} KATEGORI</span>
+            <span className="opacity-50">/</span>
+            <span className="text-[#3B82F6]">CAT</span>
+          </div>
+          <h1 className="text-[32px] font-medium leading-[1.08] tracking-tight text-[var(--color-text-primary)]">
             Kategori
           </h1>
         </div>
         <button
           type="button"
           onClick={() => openCreate(activeTab)}
-          className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#047857] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#065f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 focus-visible:ring-offset-2"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:translate-y-px"
         >
           <Plus className="h-4 w-4" strokeWidth={1.75} />
-          Tambah kategori
+          Tambah Kategori
         </button>
       </div>
 
       {/* Tabs Pengeluaran vs Pemasukan */}
-      <div className="inline-grid grid-cols-2 gap-1 rounded-lg border border-black/[0.08] bg-[#f4f4f5] p-1">
+      <div className="inline-grid grid-cols-2 gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
         <button
           type="button"
           onClick={() => setActiveTab("EXPENSE")}
-          className={`flex h-8 items-center justify-center gap-2 rounded-md px-4 text-xs transition-colors duration-150 ${
+          className={`flex h-9 items-center justify-center gap-2 rounded-md px-4 font-semibold transition-colors ${
             activeTab === "EXPENSE"
-              ? "bg-white font-medium text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
-              : "text-[#525252] hover:text-[#171717]"
+              ? "bg-[var(--color-expense-bg)] text-[var(--color-expense)]"
+              : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
           }`}
         >
-          <span>Pengeluaran</span>
-          <span className="tabular-nums font-mono text-[#737373]">
+          <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+          <span>EXP</span>
+          <span className="tabular-nums opacity-80">
             {expenseCategories.length}
           </span>
         </button>
@@ -168,62 +179,71 @@ export default function CategoriesPage() {
         <button
           type="button"
           onClick={() => setActiveTab("INCOME")}
-          className={`flex h-8 items-center justify-center gap-2 rounded-md px-4 text-xs transition-colors duration-150 ${
+          className={`flex h-9 items-center justify-center gap-2 rounded-md px-4 font-semibold transition-colors ${
             activeTab === "INCOME"
-              ? "bg-white font-medium text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
-              : "text-[#525252] hover:text-[#171717]"
+              ? "bg-[var(--color-income-bg)] text-[var(--color-income)]"
+              : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
           }`}
         >
-          <span>Pemasukan</span>
-          <span className="tabular-nums font-mono text-[#737373]">
+          <ArrowDownLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+          <span>INC</span>
+          <span className="tabular-nums opacity-80">
             {incomeCategories.length}
           </span>
         </button>
       </div>
 
-      {/* Category List */}
+      {/* Category Grid */}
       {loadingMeta ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((n) => (
-            <div
-              key={n}
-              className="h-16 animate-pulse rounded-xl border border-black/[0.08] bg-white"
-            />
+            <div key={n} className="tactile-card h-20 animate-pulse" />
           ))}
         </div>
       ) : visibleCategories.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-black/[0.12] bg-white p-10 text-center">
-          <p className="text-sm font-medium text-[#171717]">
+        <div className="tactile-card border-dashed p-10 text-center">
+          <p className="text-sm font-medium text-[var(--color-text-primary)]">
             Belum ada kategori{" "}
             {activeTab === "EXPENSE" ? "pengeluaran" : "pemasukan"}
           </p>
           <button
             type="button"
             onClick={() => openCreate(activeTab)}
-            className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-[#047857] px-4 text-sm font-medium text-white transition-colors hover:bg-[#065f46]"
+            className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white hover:bg-[#2563EB]"
           >
             <Plus className="h-4 w-4" strokeWidth={1.75} />
-            Buat kategori pertama
+            Buat Kategori Pertama
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {visibleCategories.map((cat) => (
             <div
               key={cat.id}
-              className="flex h-16 items-center justify-between rounded-xl border border-black/[0.08] bg-white px-4 transition-colors duration-150 hover:border-black/[0.16]"
+              className="tactile-card flex h-20 items-center justify-between px-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)]"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: cat.color }}
-                />
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                  style={{
+                    backgroundColor: `${cat.color}1c`,
+                    color: cat.color,
+                  }}
+                >
+                  <DynamicIcon name={cat.icon} className="h-5 w-5" />
+                </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-[#171717]">
+                  <p className="truncate text-sm font-medium text-[var(--color-text-primary)]">
                     {cat.name}
                   </p>
-                  <p className="text-xs text-[#737373]">
-                    {cat.type === "INCOME" ? "Pemasukan" : "Pengeluaran"}
+                  <p
+                    className={`font-mono text-[11px] font-semibold ${
+                      cat.type === "INCOME"
+                        ? "text-[var(--color-income)]"
+                        : "text-[var(--color-expense)]"
+                    }`}
+                  >
+                    {cat.type === "INCOME" ? "PEMASUKAN" : "PENGELUARAN"}
                   </p>
                 </div>
               </div>
@@ -232,18 +252,18 @@ export default function CategoriesPage() {
                 <button
                   type="button"
                   onClick={() => openEdit(cat)}
-                  className="rounded-md p-1.5 text-[#737373] transition-colors hover:bg-[#f4f4f5] hover:text-[#171717]"
+                  className="rounded-md p-1.5 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-nested)] hover:text-[var(--color-text-primary)]"
                   aria-label={`Edit ${cat.name}`}
                 >
-                  <Pencil className="h-4 w-4" strokeWidth={1.5} />
+                  <Pencil className="h-4 w-4" strokeWidth={1.6} />
                 </button>
                 <button
                   type="button"
                   onClick={() => handleDelete(cat)}
-                  className="rounded-md p-1.5 text-[#737373] transition-colors hover:bg-red-50 hover:text-[#dc2626]"
+                  className="rounded-md p-1.5 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-expense-bg)] hover:text-[var(--color-expense)]"
                   aria-label={`Hapus ${cat.name}`}
                 >
-                  <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                  <Trash2 className="h-4 w-4" strokeWidth={1.6} />
                 </button>
               </div>
             </div>
@@ -254,68 +274,66 @@ export default function CategoriesPage() {
       {/* Create / Edit Modal */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-black/[0.08] bg-white p-6 shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:rounded-2xl"
+            className="tactile-card max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl p-6 sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-[15px] font-medium text-[#171717]">
-                {editing ? "Edit kategori" : "Tambah kategori"}
+              <h2 className="text-base font-medium text-[var(--color-text-primary)]">
+                {editing ? "Edit Kategori" : "Tambah Kategori"}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1.5 text-[#737373] transition-colors hover:bg-[#f4f4f5] hover:text-[#171717]"
+                className="rounded-lg p-1.5 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-nested)] hover:text-[var(--color-text-primary)]"
                 aria-label="Tutup"
               >
-                <X className="h-4 w-4" strokeWidth={1.5} />
+                <X className="h-4 w-4" strokeWidth={1.6} />
               </button>
             </div>
 
             {error && (
-              <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-[#dc2626]">
+              <div className="mb-4 rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-3 py-2 text-sm text-[var(--color-expense)]">
                 {error}
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="mb-2 block text-xs text-[#525252]">
-                  Jenis kategori
-                </label>
-                <div className="grid grid-cols-2 gap-1 rounded-lg border border-black/[0.08] bg-[#f4f4f5] p-1">
+                <label className="tactile-label mb-2 block">Jenis</label>
+                <div className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
                   <button
                     type="button"
                     onClick={() => setType("EXPENSE")}
-                    className={`h-8 rounded-md text-xs transition-colors ${
+                    className={`flex h-8 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors ${
                       type === "EXPENSE"
-                        ? "bg-white font-medium text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
-                        : "text-[#525252] hover:text-[#171717]"
+                        ? "bg-[var(--color-expense-bg)] text-[var(--color-expense)]"
+                        : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                     }`}
                   >
-                    Pengeluaran
+                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    EXP
                   </button>
                   <button
                     type="button"
                     onClick={() => setType("INCOME")}
-                    className={`h-8 rounded-md text-xs transition-colors ${
+                    className={`flex h-8 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors ${
                       type === "INCOME"
-                        ? "bg-white font-medium text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
-                        : "text-[#525252] hover:text-[#171717]"
+                        ? "bg-[var(--color-income-bg)] text-[var(--color-income)]"
+                        : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                     }`}
                   >
-                    Pemasukan
+                    <ArrowDownLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    INC
                   </button>
                 </div>
               </div>
 
               <div>
-                <label className="mb-2 block text-xs text-[#525252]">
-                  Nama kategori
-                </label>
+                <label className="tactile-label mb-2 block">Nama Kategori</label>
                 <input
                   type="text"
                   required
@@ -324,14 +342,12 @@ export default function CategoriesPage() {
                   placeholder={
                     type === "INCOME" ? "Gaji, Dividen" : "Makan, Transport"
                   }
-                  className="h-10 w-full rounded-lg border border-black/[0.08] bg-white px-3 text-sm text-[#171717] placeholder:text-[#737373] outline-none transition-colors focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20"
+                  className="tactile-input h-10 w-full px-3 text-sm"
                 />
               </div>
 
               <div>
-                <label className="mb-2 block text-xs text-[#525252]">
-                  Ikon
-                </label>
+                <label className="tactile-label mb-2 block">Ikon</label>
                 <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
                   {CATEGORY_ICON_OPTIONS.map((opt) => (
                     <button
@@ -340,8 +356,8 @@ export default function CategoriesPage() {
                       onClick={() => setIcon(opt.key)}
                       className={`flex flex-col items-center gap-1 rounded-lg border p-2 text-[11px] transition-colors ${
                         icon === opt.key
-                          ? "border-[#171717] bg-[#171717] text-white"
-                          : "border-black/[0.08] bg-white text-[#525252] hover:bg-[#f4f4f5]"
+                          ? "border-[#3B82F6] bg-[#3B82F6]/15 text-[#3B82F6]"
+                          : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                       }`}
                     >
                       <DynamicIcon name={opt.key} className="h-4 w-4" />
@@ -352,9 +368,7 @@ export default function CategoriesPage() {
               </div>
 
               <div>
-                <label className="mb-2 block text-xs text-[#525252]">
-                  Warna penanda
-                </label>
+                <label className="tactile-label mb-2 block">Warna Penanda</label>
                 <div className="flex flex-wrap gap-2">
                   {COLOR_SWATCHES.map((swatch) => (
                     <button
@@ -363,7 +377,7 @@ export default function CategoriesPage() {
                       onClick={() => setColor(swatch)}
                       className={`h-7 w-7 rounded-full transition-opacity ${
                         color === swatch
-                          ? "ring-2 ring-[#171717] ring-offset-2"
+                          ? "ring-2 ring-[var(--color-text-primary)] ring-offset-2 ring-offset-[var(--color-card-top)]"
                           : "hover:opacity-80"
                       }`}
                       style={{ backgroundColor: swatch }}
@@ -376,10 +390,10 @@ export default function CategoriesPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#047857] text-sm font-medium text-white transition-colors hover:bg-[#065f46] disabled:opacity-60"
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] disabled:opacity-60"
               >
                 {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                {editing ? "Simpan perubahan" : "Simpan kategori"}
+                {editing ? "Simpan Perubahan" : "Simpan Kategori"}
               </button>
             </form>
           </div>

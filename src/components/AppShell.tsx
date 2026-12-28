@@ -16,10 +16,12 @@ import {
   LogOut,
   Plus,
   Tags,
+  Wallet,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { computeAccountsWithBalances } from "@/lib/finance";
 import { TransactionModal } from "@/components/TransactionModal";
+import { ThemeToggle } from "@/components/ThemeProvider";
 import type {
   Account,
   AccountWithBalance,
@@ -47,10 +49,10 @@ export function useAppData() {
 }
 
 const NAV_ITEMS = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/transactions", label: "Transaksi", icon: ArrowLeftRight },
-  { href: "/accounts", label: "Sumber Dana", icon: Landmark },
-  { href: "/categories", label: "Kategori", icon: Tags },
+  { href: "/", label: "Dashboard", code: "OVR", icon: LayoutDashboard },
+  { href: "/transactions", label: "Transaksi", code: "TXN", icon: ArrowLeftRight },
+  { href: "/accounts", label: "Sumber Dana", code: "ACC", icon: Landmark },
+  { href: "/categories", label: "Kategori", code: "CAT", icon: Tags },
 ];
 
 export function AppShell({
@@ -135,29 +137,36 @@ export function AppShell({
         openTransactionModal,
       }}
     >
-      <div className="min-h-dvh bg-[#fafafa]">
+      <div className="tactile-backdrop min-h-dvh text-[var(--color-text-primary)]">
         {/* Desktop Sidebar */}
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-black/[0.08] bg-white md:flex">
-          <div className="flex h-14 items-center gap-2 px-4">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#047857]" />
-            <span className="text-[16px] font-semibold leading-none text-[#171717]">
-              DompetKu
-            </span>
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-[var(--color-border)] bg-[var(--color-sidebar)] backdrop-blur-xl md:flex">
+          <div className="flex h-16 items-center justify-between border-b border-[var(--color-border)] px-5">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#3B82F6] text-white shadow-[0_4px_12px_-4px_rgba(59,130,246,0.65)]">
+                <Wallet className="h-4 w-4" strokeWidth={1.75} />
+              </div>
+              <span className="text-[16px] font-medium leading-none tracking-tight text-[var(--color-text-primary)]">
+                DompetKu
+              </span>
+            </div>
+            <ThemeToggle compact />
           </div>
 
-          <div className="px-4 pb-4 pt-2">
+          <div className="p-4">
             <button
               type="button"
               onClick={() => openTransactionModal(null)}
-              className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#047857] px-3 text-sm font-medium text-white transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#065f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 focus-visible:ring-offset-2"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-3 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/60"
             >
               <Plus className="h-4 w-4" strokeWidth={1.75} />
-              Catat transaksi
+              Catat Transaksi
             </button>
           </div>
 
-          <div className="px-4 pb-2 pt-2 text-xs text-[#737373]">Menu</div>
-          <nav className="flex-1 space-y-1 px-2">
+          <div className="tactile-label px-5 pb-2 pt-2 text-[11px] opacity-80">
+            Menu
+          </div>
+          <nav className="flex-1 space-y-1 px-3">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active =
@@ -168,34 +177,50 @@ export function AppShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 ${
+                  className={`flex h-10 items-center justify-between rounded-lg border px-3 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/50 ${
                     active
-                      ? "bg-[#f4f4f5] font-medium text-[#171717]"
-                      : "font-normal text-[#525252] hover:bg-[#f4f4f5]/70 hover:text-[#171717]"
+                      ? "border-[#3B82F6]/40 bg-[#3B82F6]/12 font-medium text-[var(--color-text-primary)]"
+                      : "border-transparent font-normal text-[var(--color-text-secondary)] hover:border-[var(--color-border)] hover:bg-[var(--color-nested)] hover:text-[var(--color-text-primary)]"
                   }`}
                 >
-                  <Icon
-                    className={`h-4 w-4 shrink-0 ${
-                      active ? "text-[#171717]" : "text-[#737373]"
+                  <span className="flex items-center gap-2.5 truncate">
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${
+                        active
+                          ? "text-[#3B82F6]"
+                          : "text-[var(--color-text-muted)]"
+                      }`}
+                      strokeWidth={1.6}
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  <span
+                    className={`font-mono text-[10px] font-semibold ${
+                      active
+                        ? "text-[#3B82F6]"
+                        : "text-[var(--color-text-muted)]"
                     }`}
-                    strokeWidth={1.5}
-                  />
-                  <span className="truncate">{item.label}</span>
+                  >
+                    {item.code}
+                  </span>
                 </Link>
               );
             })}
           </nav>
 
-          <div className="border-t border-black/[0.08] p-4">
-            <div className="mb-3 truncate text-xs text-[#737373]">
-              {userEmail}
+          <div className="border-t border-[var(--color-border)] p-4">
+            <div className="mb-3 flex items-center gap-2">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-income)]" />
+              <span className="truncate font-mono text-[11px] text-[var(--color-text-secondary)]">
+                {userEmail}
+              </span>
             </div>
             <form action="/auth/signout" method="post">
               <button
                 type="submit"
-                className="flex h-8 w-full items-center justify-center gap-2 rounded-lg border border-black/[0.08] bg-white px-3 text-xs font-medium text-[#525252] transition-colors duration-150 hover:border-red-200 hover:bg-red-50 hover:text-[#dc2626] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40"
+                className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-expense-border)] hover:bg-[var(--color-expense-bg)] hover:text-[var(--color-expense)]"
               >
-                <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
                 Keluar
               </button>
             </form>
@@ -203,33 +228,38 @@ export function AppShell({
         </aside>
 
         {/* Mobile Sticky Header */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-black/[0.08] bg-white/95 px-4 backdrop-blur-sm md:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-sidebar)] px-4 backdrop-blur-xl md:hidden">
           <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#047857]" />
-            <span className="text-sm font-semibold text-[#171717]">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#3B82F6] text-white">
+              <Wallet className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </div>
+            <span className="text-sm font-medium text-[var(--color-text-primary)]">
               DompetKu
             </span>
           </div>
-          <form action="/auth/signout" method="post">
-            <button
-              type="submit"
-              className="flex h-8 items-center gap-1.5 rounded-lg border border-black/[0.08] px-2.5 text-xs font-medium text-[#525252] transition-colors hover:bg-[#f4f4f5]"
-            >
-              <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
-              Keluar
-            </button>
-          </form>
+          <div className="flex items-center gap-2">
+            <ThemeToggle compact />
+            <form action="/auth/signout" method="post">
+              <button
+                type="submit"
+                className="flex h-8 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-2.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
+              >
+                <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
+                Keluar
+              </button>
+            </form>
+          </div>
         </header>
 
         {/* Main Content */}
-        <main className="pb-24 md:pl-60 md:pb-10">
+        <main className="pb-24 md:pl-64 md:pb-12">
           <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
             {children}
           </div>
         </main>
 
         {/* Mobile Bottom Navigation Bar */}
-        <nav className="safe-pb fixed inset-x-0 bottom-0 z-30 border-t border-black/[0.08] bg-white px-2 pt-2 md:hidden">
+        <nav className="safe-pb fixed inset-x-0 bottom-0 z-30 border-t border-[var(--color-border)] bg-[var(--color-sidebar)] px-2 pt-2 backdrop-blur-xl md:hidden">
           <div className="mx-auto grid max-w-md grid-cols-5 items-center">
             {NAV_ITEMS.slice(0, 2).map((item) => {
               const Icon = item.icon;
@@ -243,11 +273,14 @@ export function AppShell({
                   href={item.href}
                   className={`flex flex-col items-center gap-1 py-1 text-[11px] transition-colors ${
                     active
-                      ? "font-medium text-[#171717]"
-                      : "font-normal text-[#737373]"
+                      ? "font-medium text-[var(--color-text-primary)]"
+                      : "font-normal text-[var(--color-text-secondary)]"
                   }`}
                 >
-                  <Icon className="h-4 w-4" strokeWidth={1.5} />
+                  <Icon
+                    className={`h-4 w-4 ${active ? "text-[#3B82F6]" : ""}`}
+                    strokeWidth={1.6}
+                  />
                   <span>{item.label}</span>
                 </Link>
               );
@@ -258,7 +291,7 @@ export function AppShell({
                 type="button"
                 onClick={() => openTransactionModal(null)}
                 aria-label="Catat transaksi baru"
-                className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#047857] text-white transition-colors hover:bg-[#065f46]"
+                className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#3B82F6] text-white shadow-[0_6px_18px_-4px_rgba(59,130,246,0.65)] transition-colors hover:bg-[#2563EB]"
               >
                 <Plus className="h-5 w-5" strokeWidth={1.75} />
               </button>
@@ -273,11 +306,14 @@ export function AppShell({
                   href={item.href}
                   className={`flex flex-col items-center gap-1 py-1 text-[11px] transition-colors ${
                     active
-                      ? "font-medium text-[#171717]"
-                      : "font-normal text-[#737373]"
+                      ? "font-medium text-[var(--color-text-primary)]"
+                      : "font-normal text-[var(--color-text-secondary)]"
                   }`}
                 >
-                  <Icon className="h-4 w-4" strokeWidth={1.5} />
+                  <Icon
+                    className={`h-4 w-4 ${active ? "text-[#3B82F6]" : ""}`}
+                    strokeWidth={1.6}
+                  />
                   <span>{item.label}</span>
                 </Link>
               );

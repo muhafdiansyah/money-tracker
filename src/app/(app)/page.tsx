@@ -2,7 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Plus } from "lucide-react";
+import {
+  Activity,
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowRight,
+  ArrowUpRight,
+  BarChart3,
+  Clock,
+  Landmark,
+  Layers,
+  Plus,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -14,6 +28,7 @@ import {
 } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { useAppData } from "@/components/AppShell";
+import { useTheme } from "@/components/ThemeProvider";
 import { MonthCategoryFilter } from "@/components/MonthCategoryFilter";
 import {
   formatCompactIDR,
@@ -23,16 +38,42 @@ import {
   getCurrentMonthISO,
   getMonthDateRange,
 } from "@/lib/format";
+import { DynamicIcon } from "@/lib/icons";
 import {
   ACCOUNT_TYPE_LABELS,
+  type AccountType,
   type CategoryType,
   type Transaction,
   type TransactionWithRelations,
 } from "@/types/database";
 
+const ACCOUNT_TYPE_CODE: Record<AccountType, string> = {
+  BANK: "BNK",
+  EWALLET: "EWL",
+  INVESTMENT: "INV",
+  CASH: "CSH",
+  OTHER: "OTH",
+};
+
 export default function DashboardPage() {
   const { accounts, categories, dataVersion, openTransactionModal } =
     useAppData();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
+  const chartColors = useMemo(
+    () => ({
+      income: isDark ? "#22c55e" : "#16a34a",
+      expense: isDark ? "#ef4444" : "#dc2626",
+      grid: isDark ? "rgba(122,124,130,0.18)" : "rgba(15,23,42,0.08)",
+      tick: isDark ? "#A1A1AA" : "#64748b",
+      cursor: isDark ? "rgba(59,130,246,0.08)" : "rgba(15,23,42,0.04)",
+      tooltipBg: isDark ? "#0b1120" : "#ffffff",
+      tooltipBorder: isDark ? "rgba(122,124,130,0.35)" : "rgba(15,23,42,0.12)",
+      tooltipText: isDark ? "#FFFFFF" : "#0f172a",
+    }),
+    [isDark]
+  );
 
   const [month, setMonth] = useState<string>(getCurrentMonthISO());
   const [categoryId, setCategoryId] = useState<string>("");
@@ -126,7 +167,7 @@ export default function DashboardPage() {
   const categoryBreakdown = useMemo(() => {
     const map = new Map<
       string,
-      { id: string; name: string; color: string; total: number }
+      { id: string; name: string; color: string; icon: string; total: number }
     >();
 
     for (const tx of transactions) {
@@ -139,7 +180,10 @@ export default function DashboardPage() {
         map.set(key, {
           id: key,
           name: tx.category?.name ?? "Tanpa kategori",
-          color: tx.category?.color ?? "#737373",
+          color:
+            tx.category?.color ??
+            (effectiveBreakdownType === "INCOME" ? "#22c55e" : "#ef4444"),
+          icon: tx.category?.icon ?? "tag",
           total: tx.amount,
         });
       }
@@ -190,28 +234,31 @@ export default function DashboardPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="animate-tactile-in space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-mono text-xs text-[#737373]">
-            {formatMonthLabel(month)}
-          </p>
-          <h1 className="mt-1 text-[28px] font-medium leading-[1.15] text-[#171717]">
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-nested)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--color-text-secondary)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#3B82F6]" />
+            <span>{formatMonthLabel(month)}</span>
+            <span className="opacity-50">/</span>
+            <span className="text-[var(--color-income)]">LIVE</span>
+          </div>
+          <h1 className="text-[32px] font-medium leading-[1.08] tracking-tight text-[var(--color-text-primary)] sm:text-[40px]">
             Ringkasan
           </h1>
         </div>
         <button
           type="button"
           onClick={() => openTransactionModal(null)}
-          className="hidden h-9 items-center justify-center gap-2 rounded-lg bg-[#047857] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#065f46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]/40 focus-visible:ring-offset-2 sm:inline-flex"
+          className="hidden h-10 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:translate-y-px sm:inline-flex"
         >
           <Plus className="h-4 w-4" strokeWidth={1.75} />
-          Catat transaksi
+          Catat Transaksi
         </button>
       </div>
 
-      {/* Filter Bulan & Kategori */}
+      {/* Filter Bar */}
       <MonthCategoryFilter
         month={month}
         onMonthChange={setMonth}
@@ -220,89 +267,114 @@ export default function DashboardPage() {
         categories={categories}
       />
 
-      {/* 4 Kartu KPI — angka saja, tanpa ikon dekoratif atau gradien */}
+      {/* Tactile Bento KPI Grid */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="col-span-2 rounded-xl border border-black/[0.08] bg-white p-5 sm:col-span-1">
-          <p className="text-xs text-[#737373]">Total saldo aktif</p>
-          <p className="tabular-nums mt-3 text-[26px] font-medium leading-none text-[#171717]">
+        <div className="tactile-card col-span-2 p-6 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[#3B82F6]/45 sm:col-span-1">
+          <div className="flex items-center justify-between">
+            <span className="tactile-label">Total Saldo</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#3B82F6]/25 bg-[#3B82F6]/12 text-[#3B82F6]">
+              <Wallet className="h-4 w-4" strokeWidth={1.6} />
+            </span>
+          </div>
+          <p className="tabular-nums mt-4 text-[26px] font-medium leading-none text-[var(--color-text-primary)]">
             {formatIDR(totalAssets)}
           </p>
-          <p className="mt-2 text-xs text-[#737373]">
-            {activeAccounts.length} sumber dana
+          <p className="mt-2 font-mono text-xs text-[var(--color-text-secondary)]">
+            {activeAccounts.length} sumber dana aktif
           </p>
         </div>
 
-        <div className="rounded-xl border border-black/[0.08] bg-white p-5">
-          <p className="text-xs text-[#737373]">Pemasukan</p>
-          <p className="tabular-nums mt-3 text-[22px] font-medium leading-none text-[#15803d] sm:text-[26px]">
+        <div className="tactile-card p-6 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-income-border)]">
+          <div className="flex items-center justify-between">
+            <span className="tactile-label">Pemasukan</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-income-border)] bg-[var(--color-income-bg)] text-[var(--color-income)]">
+              <TrendingUp className="h-4 w-4" strokeWidth={1.6} />
+            </span>
+          </div>
+          <p className="tabular-nums mt-4 text-[20px] font-medium leading-none text-[var(--color-income)] sm:text-[24px]">
             {formatIDR(kpi.income)}
           </p>
-          <p className="mt-2 truncate text-xs text-[#737373]">
+          <p className="mt-2 truncate font-mono text-xs text-[var(--color-text-secondary)]">
             {formatMonthLabel(month)}
           </p>
         </div>
 
-        <div className="rounded-xl border border-black/[0.08] bg-white p-5">
-          <p className="text-xs text-[#737373]">Pengeluaran</p>
-          <p className="tabular-nums mt-3 text-[22px] font-medium leading-none text-[#dc2626] sm:text-[26px]">
+        <div className="tactile-card p-6 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-expense-border)]">
+          <div className="flex items-center justify-between">
+            <span className="tactile-label">Pengeluaran</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] text-[var(--color-expense)]">
+              <TrendingDown className="h-4 w-4" strokeWidth={1.6} />
+            </span>
+          </div>
+          <p className="tabular-nums mt-4 text-[20px] font-medium leading-none text-[var(--color-expense)] sm:text-[24px]">
             {formatIDR(kpi.expense)}
           </p>
-          <p className="mt-2 truncate text-xs text-[#737373]">
+          <p className="mt-2 truncate font-mono text-xs text-[var(--color-text-secondary)]">
             {formatMonthLabel(month)}
           </p>
         </div>
 
-        <div className="col-span-2 rounded-xl border border-black/[0.08] bg-white p-5 sm:col-span-1">
-          <p className="text-xs text-[#737373]">Arus kas bersih</p>
+        <div className="tactile-card col-span-2 p-6 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)] sm:col-span-1">
+          <div className="flex items-center justify-between">
+            <span className="tactile-label">Arus Kas</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-primary)]">
+              <Activity className="h-4 w-4" strokeWidth={1.6} />
+            </span>
+          </div>
           <p
-            className={`tabular-nums mt-3 text-[22px] font-medium leading-none sm:text-[26px] ${
-              kpi.net >= 0 ? "text-[#171717]" : "text-[#dc2626]"
+            className={`tabular-nums mt-4 text-[22px] font-medium leading-none sm:text-[24px] ${
+              kpi.net >= 0
+                ? "text-[var(--color-text-primary)]"
+                : "text-[var(--color-expense)]"
             }`}
           >
             {kpi.net > 0 ? "+" : ""}
             {formatIDR(kpi.net)}
           </p>
-          <p className="mt-2 text-xs text-[#737373]">
+          <p className="mt-2 font-mono text-xs text-[var(--color-text-secondary)]">
             {kpi.savingsRate !== null
-              ? `Rasio tabungan ${kpi.savingsRate}%`
-              : "Belum ada pemasukan"}
+              ? `TABUNGAN ${kpi.savingsRate}%`
+              : "TANPA PEMASUKAN"}
           </p>
         </div>
       </div>
 
-      {/* Grafik Utama (Arus Kas) + Daftar Peringkat Kategori */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Main Chart */}
-        <section className="rounded-xl border border-black/[0.08] bg-white p-5 lg:col-span-8">
-          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <h2 className="text-[15px] font-medium text-[#171717]">
-                Arus kas
-              </h2>
-              <p className="mt-1 text-xs text-[#737373]">
-                Pemasukan dan pengeluaran pada {formatMonthLabel(month)}
-              </p>
+      {/* Main Analytics Panel + Category Breakdown */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Main Cash Flow Chart */}
+        <section className="tactile-card p-6 lg:col-span-8">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[#3B82F6]">
+                <BarChart3 className="h-4 w-4" strokeWidth={1.6} />
+              </span>
+              <div>
+                <span className="tactile-label">Telemetry</span>
+                <h2 className="mt-0.5 text-lg font-medium text-[var(--color-text-primary)]">
+                  Arus kas
+                </h2>
+              </div>
             </div>
-            <div className="flex items-center gap-4 text-xs text-[#525252]">
+            <div className="flex items-center gap-4 font-mono text-xs text-[var(--color-text-secondary)]">
               <span className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-xs bg-[#047857]" />
-                Masuk
+                <span className="h-2.5 w-2.5 rounded-xs bg-[var(--color-income)]" />
+                Pemasukan
               </span>
               <span className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-xs bg-[#a3a3a3]" />
-                Keluar
+                <span className="h-2.5 w-2.5 rounded-xs bg-[var(--color-expense)]" />
+                Pengeluaran
               </span>
             </div>
           </div>
 
           {loading ? (
-            <div className="h-[300px] animate-pulse rounded-lg bg-[#f4f4f5]" />
+            <div className="h-[300px] animate-pulse rounded-lg bg-[var(--color-nested)]" />
           ) : trendData.length === 0 ? (
-            <div className="flex h-[300px] flex-col items-center justify-center rounded-lg border border-dashed border-black/[0.12] text-center">
-              <p className="text-sm font-medium text-[#525252]">
+            <div className="flex h-[300px] flex-col items-center justify-center rounded-lg border border-dashed border-[var(--color-border-strong)] bg-[var(--color-nested)] text-center">
+              <p className="text-sm font-medium text-[var(--color-text-primary)]">
                 Belum ada data arus kas
               </p>
-              <p className="mt-1 text-xs text-[#737373]">
+              <p className="mt-1 font-mono text-xs text-[var(--color-text-secondary)]">
                 Catat pemasukan atau pengeluaran untuk menampilkan grafik
               </p>
             </div>
@@ -315,57 +387,59 @@ export default function DashboardPage() {
                   barGap={4}
                 >
                   <CartesianGrid
-                    strokeDasharray="2 3"
+                    strokeDasharray="2 4"
                     vertical={false}
-                    stroke="rgba(23,23,23,0.08)"
+                    stroke={chartColors.grid}
                   />
                   <XAxis
                     dataKey="label"
                     tick={{
                       fontSize: 11,
-                      fill: "#737373",
+                      fill: chartColors.tick,
                       fontFamily: "var(--font-mono)",
                     }}
                     axisLine={false}
                     tickLine={false}
-                    dy={6}
+                    dy={8}
                   />
                   <YAxis
                     tickFormatter={(v) => formatCompactIDR(Number(v))}
                     tick={{
                       fontSize: 11,
-                      fill: "#737373",
+                      fill: chartColors.tick,
                       fontFamily: "var(--font-mono)",
                     }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
-                    cursor={{ fill: "rgba(23,23,23,0.03)" }}
+                    cursor={{ fill: chartColors.cursor }}
                     formatter={(value, name) => [
                       formatIDR(Number(value)),
                       name === "income" ? "Pemasukan" : "Pengeluaran",
                     ]}
                     contentStyle={{
-                      borderRadius: "8px",
-                      border: "1px solid rgba(23,23,23,0.08)",
-                      boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
+                      backgroundColor: chartColors.tooltipBg,
+                      borderRadius: "10px",
+                      border: `1px solid ${chartColors.tooltipBorder}`,
+                      boxShadow: "0 12px 32px rgba(2,6,23,0.18)",
                       fontSize: "12px",
-                      fontFamily: "var(--font-sans)",
-                      color: "#171717",
+                      fontFamily: "var(--font-mono)",
+                      color: chartColors.tooltipText,
                     }}
+                    labelStyle={{ color: chartColors.tick, marginBottom: "4px" }}
                   />
                   <Bar
                     dataKey="income"
-                    fill="#047857"
+                    fill={chartColors.income}
                     radius={[4, 4, 0, 0]}
-                    maxBarSize={24}
+                    maxBarSize={26}
                   />
                   <Bar
                     dataKey="expense"
-                    fill="#a3a3a3"
+                    fill={chartColors.expense}
                     radius={[4, 4, 0, 0]}
-                    maxBarSize={24}
+                    maxBarSize={26}
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -373,43 +447,44 @@ export default function DashboardPage() {
           )}
         </section>
 
-        {/* Ranked Category Breakdown List */}
-        <section className="rounded-xl border border-black/[0.08] bg-white p-5 lg:col-span-4">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-[15px] font-medium text-[#171717]">
-                Per kategori
-              </h2>
-              <p className="mt-1 text-xs text-[#737373]">
-                {effectiveBreakdownType === "EXPENSE"
-                  ? "Pengeluaran"
-                  : "Pemasukan"}
-              </p>
+        {/* Ranked Category Breakdown */}
+        <section className="tactile-card p-6 lg:col-span-4">
+          <div className="mb-5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)]">
+                <Layers className="h-4 w-4" strokeWidth={1.6} />
+              </span>
+              <div>
+                <span className="tactile-label">Distribusi</span>
+                <h2 className="mt-0.5 text-lg font-medium text-[var(--color-text-primary)]">
+                  Per kategori
+                </h2>
+              </div>
             </div>
 
             {!selectedCategory && (
-              <div className="flex rounded-lg border border-black/[0.08] bg-[#f4f4f5] p-0.5 text-xs">
+              <div className="flex rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-0.5 font-mono text-[11px]">
                 <button
                   type="button"
                   onClick={() => setBreakdownType("EXPENSE")}
                   className={`rounded-md px-2.5 py-1 transition-colors ${
                     breakdownType === "EXPENSE"
-                      ? "bg-white font-medium text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
-                      : "text-[#737373] hover:text-[#171717]"
+                      ? "bg-[var(--color-expense-bg)] font-semibold text-[var(--color-expense)]"
+                      : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                   }`}
                 >
-                  Keluar
+                  EXP
                 </button>
                 <button
                   type="button"
                   onClick={() => setBreakdownType("INCOME")}
                   className={`rounded-md px-2.5 py-1 transition-colors ${
                     breakdownType === "INCOME"
-                      ? "bg-white font-medium text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
-                      : "text-[#737373] hover:text-[#171717]"
+                      ? "bg-[var(--color-income-bg)] font-semibold text-[var(--color-income)]"
+                      : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                   }`}
                 >
-                  Masuk
+                  INC
                 </button>
               </div>
             )}
@@ -420,43 +495,48 @@ export default function DashboardPage() {
               {[1, 2, 3, 4].map((n) => (
                 <div
                   key={n}
-                  className="h-8 animate-pulse rounded-md bg-[#f4f4f5]"
+                  className="h-9 animate-pulse rounded-lg bg-[var(--color-nested)]"
                 />
               ))}
             </div>
           ) : categoryBreakdown.length === 0 ? (
-            <div className="flex h-[240px] flex-col items-center justify-center rounded-lg border border-dashed border-black/[0.12] text-center">
-              <p className="text-sm font-medium text-[#525252]">
+            <div className="flex h-[240px] flex-col items-center justify-center rounded-lg border border-dashed border-[var(--color-border-strong)] bg-[var(--color-nested)] text-center">
+              <p className="text-sm font-medium text-[var(--color-text-primary)]">
                 Belum ada data
               </p>
-              <p className="mt-1 text-xs text-[#737373]">
-                Ubah filter atau catat transaksi baru
+              <p className="mt-1 font-mono text-xs text-[var(--color-text-secondary)]">
+                Ubah filter atau catat transaksi
               </p>
             </div>
           ) : (
             <div className="space-y-4">
               {categoryBreakdown.map((item) => (
                 <div key={item.id} className="space-y-2">
-                  <div className="flex items-center justify-between gap-3 text-sm">
-                    <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: item.color }}
-                      />
-                      <span className="truncate text-[#171717]">
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
+                        style={{
+                          backgroundColor: `${item.color}1c`,
+                          color: item.color,
+                        }}
+                      >
+                        <DynamicIcon name={item.icon} className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="truncate text-[var(--color-text-primary)]">
                         {item.name}
                       </span>
                     </div>
                     <div className="flex shrink-0 items-baseline gap-2">
-                      <span className="tabular-nums font-mono text-xs text-[#737373]">
+                      <span className="tabular-nums font-mono text-[11px] text-[var(--color-text-secondary)]">
                         {item.percent}%
                       </span>
-                      <span className="tabular-nums text-sm font-medium text-[#171717]">
+                      <span className="tabular-nums font-mono text-xs font-semibold text-[var(--color-text-primary)]">
                         {formatIDR(item.total)}
                       </span>
                     </div>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#f4f4f5]">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-nested)]">
                     <div
                       className="h-full rounded-full"
                       style={{
@@ -472,75 +552,101 @@ export default function DashboardPage() {
         </section>
       </div>
 
-      {/* Ringkasan Sumber Dana & Transaksi Terbaru */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Sumber Dana */}
-        <section className="rounded-xl border border-black/[0.08] bg-white p-5 lg:col-span-5">
+      {/* Bottom Bento: Nodes (Accounts) & Recent Feed */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Accounts */}
+        <section className="tactile-card p-6 lg:col-span-5">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-[15px] font-medium text-[#171717]">
-              Sumber dana
-            </h2>
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)]">
+                <Landmark className="h-4 w-4" strokeWidth={1.6} />
+              </span>
+              <div>
+                <span className="tactile-label">Nodes</span>
+                <h2 className="mt-0.5 text-lg font-medium text-[var(--color-text-primary)]">
+                  Sumber dana
+                </h2>
+              </div>
+            </div>
             <Link
               href="/accounts"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#525252] transition-colors hover:text-[#171717]"
+              className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--color-text-secondary)] transition-colors hover:text-[#3B82F6]"
             >
               Kelola
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.6} />
             </Link>
           </div>
 
           {activeAccounts.length === 0 ? (
-            <p className="py-8 text-center text-sm text-[#737373]">
+            <p className="py-8 text-center font-mono text-xs text-[var(--color-text-secondary)]">
               Belum ada sumber dana aktif
             </p>
           ) : (
-            <div className="divide-y divide-black/[0.06]">
+            <div className="space-y-2">
               {activeAccounts.map((acc) => (
                 <div
                   key={acc.id}
-                  className="flex h-12 items-center justify-between gap-3"
+                  className="tactile-nested flex h-14 items-center justify-between gap-3 px-3.5 transition-colors hover:border-[var(--color-border-strong)]"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <span
-                      className="h-2 w-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: acc.color }}
-                    />
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                      style={{
+                        backgroundColor: `${acc.color}1c`,
+                        color: acc.color,
+                      }}
+                    >
+                      <DynamicIcon name={acc.icon} className="h-4 w-4" />
+                    </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-[#171717]">
+                      <p className="truncate text-sm font-medium text-[var(--color-text-primary)]">
                         {acc.name}
                       </p>
-                      <p className="text-xs text-[#737373]">
+                      <p className="font-mono text-[11px] text-[var(--color-text-secondary)]">
                         {ACCOUNT_TYPE_LABELS[acc.type]}
                       </p>
                     </div>
                   </div>
-                  <p
-                    className={`tabular-nums shrink-0 text-sm font-medium ${
-                      acc.current_balance < 0
-                        ? "text-[#dc2626]"
-                        : "text-[#171717]"
-                    }`}
-                  >
-                    {formatIDR(acc.current_balance)}
-                  </p>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <span className="hidden rounded-full border border-[var(--color-border)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--color-text-secondary)] sm:inline-block">
+                      {ACCOUNT_TYPE_CODE[acc.type]}
+                    </span>
+                    <p
+                      className={`tabular-nums font-mono text-sm font-semibold ${
+                        acc.current_balance < 0
+                          ? "text-[var(--color-expense)]"
+                          : "text-[var(--color-text-primary)]"
+                      }`}
+                    >
+                      {formatIDR(acc.current_balance)}
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>
           )}
         </section>
 
-        {/* Transaksi Terbaru */}
-        <section className="rounded-xl border border-black/[0.08] bg-white p-5 lg:col-span-7">
+        {/* Recent Transactions */}
+        <section className="tactile-card p-6 lg:col-span-7">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-[15px] font-medium text-[#171717]">
-              Transaksi terbaru
-            </h2>
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)]">
+                <Clock className="h-4 w-4" strokeWidth={1.6} />
+              </span>
+              <div>
+                <span className="tactile-label">Stream</span>
+                <h2 className="mt-0.5 text-lg font-medium text-[var(--color-text-primary)]">
+                  Transaksi terbaru
+                </h2>
+              </div>
+            </div>
             <Link
               href="/transactions"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#525252] transition-colors hover:text-[#171717]"
+              className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--color-text-secondary)] transition-colors hover:text-[#3B82F6]"
             >
-              Lihat semua
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+              Semua
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.6} />
             </Link>
           </div>
 
@@ -549,34 +655,31 @@ export default function DashboardPage() {
               {[1, 2, 3, 4].map((n) => (
                 <div
                   key={n}
-                  className="h-12 animate-pulse rounded-lg bg-[#f4f4f5]"
+                  className="h-12 animate-pulse rounded-lg bg-[var(--color-nested)]"
                 />
               ))}
             </div>
           ) : recentTransactions.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-10 text-center">
-              <p className="text-sm font-medium text-[#525252]">
+            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[var(--color-border-strong)] bg-[var(--color-nested)] py-10 text-center">
+              <p className="text-sm font-medium text-[var(--color-text-primary)]">
                 Belum ada transaksi pada periode ini
               </p>
               <button
                 type="button"
                 onClick={() => openTransactionModal(null)}
-                className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg bg-[#047857] px-3 text-xs font-medium text-white transition-colors hover:bg-[#065f46]"
+                className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-xs font-medium text-white transition-colors hover:bg-[#2563EB]"
               >
                 <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
-                Catat transaksi
+                Catat Transaksi
               </button>
             </div>
           ) : (
-            <div className="divide-y divide-black/[0.06]">
+            <div className="space-y-2">
               {recentTransactions.map((tx) => {
                 const isTransfer = tx.type === "TRANSFER";
                 const isIncome = tx.type === "INCOME";
-                const dotColor = isTransfer
-                  ? "#737373"
-                  : tx.category?.color ?? "#737373";
                 const label = isTransfer
-                  ? `Transfer ke ${tx.to_account?.name ?? "Akun"}`
+                  ? `Transfer → ${tx.to_account?.name ?? "Akun"}`
                   : tx.category?.name ?? "Tanpa kategori";
 
                 return (
@@ -584,32 +687,45 @@ export default function DashboardPage() {
                     key={tx.id}
                     type="button"
                     onClick={() => openTransactionModal(tx)}
-                    className="flex h-12 w-full items-center justify-between gap-3 rounded-md px-2 text-left transition-colors duration-150 hover:bg-[#f4f4f5]/70"
+                    className="tactile-nested flex min-h-14 w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:border-[#3B82F6]/35 hover:bg-[var(--color-nested-hover)]"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: dotColor }}
-                      />
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                          isIncome
+                            ? "bg-[var(--color-income-bg)] text-[var(--color-income)]"
+                            : isTransfer
+                              ? "bg-[var(--color-transfer-bg)] text-[var(--color-transfer)]"
+                              : "bg-[var(--color-expense-bg)] text-[var(--color-expense)]"
+                        }`}
+                      >
+                        {isIncome ? (
+                          <ArrowDownLeft className="h-4 w-4" strokeWidth={1.75} />
+                        ) : isTransfer ? (
+                          <ArrowLeftRight className="h-4 w-4" strokeWidth={1.6} />
+                        ) : (
+                          <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
+                        )}
+                      </span>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-[#171717]">
+                        <p className="truncate text-sm font-medium text-[var(--color-text-primary)]">
                           {label}
                         </p>
-                        <p className="truncate text-xs text-[#737373]">
-                          {formatShortDate(tx.date)} —{" "}
+                        <p className="truncate font-mono text-[11px] text-[var(--color-text-secondary)]">
+                          {formatShortDate(tx.date)} ·{" "}
                           {tx.account?.name ?? "Sumber dana"}
-                          {tx.note ? ` — ${tx.note}` : ""}
+                          {tx.note ? ` · ${tx.note}` : ""}
                         </p>
                       </div>
                     </div>
 
                     <span
-                      className={`tabular-nums shrink-0 text-sm font-medium ${
+                      className={`tabular-nums shrink-0 font-mono text-sm font-semibold ${
                         isIncome
-                          ? "text-[#15803d]"
+                          ? "text-[var(--color-income)]"
                           : isTransfer
-                            ? "text-[#525252]"
-                            : "text-[#dc2626]"
+                            ? "text-[var(--color-transfer)]"
+                            : "text-[var(--color-expense)]"
                       }`}
                     >
                       {isIncome ? "+" : isTransfer ? "" : "-"}
