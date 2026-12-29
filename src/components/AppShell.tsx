@@ -61,6 +61,7 @@ interface AppDataContextValue {
   toggleShowBalance: () => void;
   refreshAll: () => Promise<void>;
   openTransactionModal: (tx?: TransactionWithRelations | null) => void;
+  startNavigation: (href: string) => void;
   confirm: (options: ConfirmOptions) => Promise<boolean>;
   toast: (message: string, variant?: "success" | "error" | "info") => void;
 }
@@ -125,7 +126,8 @@ export function AppShell({
   const [editingTx, setEditingTx] = useState<TransactionWithRelations | null>(
     null
   );
-  const [navigating, setNavigating] = useState(false);
+  const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [confirmState, setConfirmState] = useState<ConfirmOptions | null>(null);
   const confirmResolverRef = useRef<((value: boolean) => void) | null>(null);
   const [toastState, setToastState] = useState<{
@@ -134,8 +136,39 @@ export function AppShell({
   } | null>(null);
 
   useEffect(() => {
-    setNavigating(false);
+    setNavigatingTo(null);
   }, [pathname]);
+
+  // Safety timeout agar loading tidak pernah macet jika navigasi dibatalkan
+  useEffect(() => {
+    if (!navigatingTo) return;
+    const t = window.setTimeout(() => setNavigatingTo(null), 12000);
+    return () => window.clearTimeout(t);
+  }, [navigatingTo]);
+
+  const startNavigation = useCallback(
+    (href: string) => {
+      const isSame =
+        href === "/" ? pathname === "/" : pathname.startsWith(href);
+      if (!isSame) {
+        setNavigatingTo(href);
+      }
+    },
+    [pathname]
+  );
+
+  async function handleSignOut() {
+    setLoggingOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      router.push("/login");
+      router.refresh();
+    } catch {
+      setLoggingOut(false);
+      toast("Gagal keluar dari akun, coba lagi", "error");
+    }
+  }
 
   const toast = useCallback(
     (message: string, variant: "success" | "error" | "info" = "success") => {
@@ -355,15 +388,16 @@ export function AppShell({
         toggleShowBalance,
         refreshAll,
         openTransactionModal,
+        startNavigation,
         confirm,
         toast,
       }}
     >
       <div className="tactile-backdrop min-h-dvh text-[var(--color-text-primary)]">
-        {/* Route transition loading bar */}
-        {navigating && (
-          <div className="fixed inset-x-0 top-0 z-[120] h-0.5 overflow-hidden bg-[#3B82F6]/20">
-            <div className="animate-progress-bar h-full w-1/3 bg-[#3B82F6]" />
+        {/* Route transition top progress bar */}
+        {navigatingTo && (
+          <div className="fixed inset-x-0 top-0 z-[120] h-1 overflow-hidden bg-[#3B82F6]/20">
+            <div className="animate-progress-bar h-full w-1/3 rounded-full bg-[#3B82F6] shadow-[0_0_12px_rgba(59,130,246,0.8)]" />
           </div>
         )}
         {/* Desktop Sidebar */}
@@ -401,38 +435,33 @@ export function AppShell({
                 item.href === "/"
                   ? pathname === "/"
                   : pathname.startsWith(item.href);
+              const isTargetLoading = navigatingTo === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  onClick={() => {
-                    if (!active) setNavigating(true);
-                  }}
-                  className={`flex h-10 items-center justify-between rounded-lg border px-3 text-sm transition-colors duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/50 ${
-                    active
+                  prefetch
+                  onClick={() => startNavigation(item.href)}
+                  className={`flex h-10 items-center justify-between rounded-lg border px-3 text-sm transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/50 ${
+                    active || isTargetLoading
                       ? "border-[#3B82F6]/40 bg-[#3B82F6]/12 font-medium text-[var(--color-text-primary)]"
                       : "border-transparent font-normal text-[var(--color-text-secondary)] hover:border-[var(--color-border)] hover:bg-[var(--color-nested)] hover:text-[var(--color-text-primary)]"
                   }`}
                 >
                   <span className="flex items-center gap-2.5 truncate">
-                    <Icon
-                      className={`h-4 w-4 shrink-0 ${
-                        active
-                          ? "text-[#3B82F6]"
-                          : "text-[var(--color-text-muted)]"
-                      }`}
-                      strokeWidth={1.6}
-                    />
+                    {isTargetLoading ? (
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#3B82F6]" />
+                    ) : (
+                      <Icon
+                        className={`h-4 w-4 shrink-0 ${
+                          active
+                            ? "text-[#3B82F6]"
+                            : "text-[var(--color-text-muted)]"
+                        }`}
+                        strokeWidth={1.6}
+                      />
+                    )}
                     <span className="truncate">{item.label}</span>
-                  </span>
-                  <span
-                    className={`font-mono text-[10px] font-semibold ${
-                      active
-                        ? "text-[#3B82F6]"
-                        : "text-[var(--color-text-muted)]"
-                    }`}
-                  >
-                    {item.code}
                   </span>
                 </Link>
               );
@@ -473,15 +502,19 @@ export function AppShell({
                 </button>
               </div>
             </div>
-            <form action="/auth/signout" method="post">
-              <button
-                type="submit"
-                className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-expense-border)] hover:bg-[var(--color-expense-bg)] hover:text-[var(--color-expense)]"
-              >
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={loggingOut}
+              className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-expense-border)] hover:bg-[var(--color-expense-bg)] hover:text-[var(--color-expense)] active:scale-[0.98] disabled:opacity-60"
+            >
+              {loggingOut ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
                 <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
-                Keluar
-              </button>
-            </form>
+              )}
+              Keluar
+            </button>
           </div>
         </aside>
 
@@ -497,23 +530,46 @@ export function AppShell({
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle compact />
-            <form action="/auth/signout" method="post">
-              <button
-                type="submit"
-                className="flex h-8 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-2.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
-              >
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={loggingOut}
+              className="flex h-8 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-2.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)] active:scale-[0.98] disabled:opacity-60"
+            >
+              {loggingOut ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
                 <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
-                Keluar
-              </button>
-            </form>
+              )}
+              Keluar
+            </button>
           </div>
         </header>
 
-        {/* Main Content — fluid full width for 1920x1080+ */}
-        <main className="pb-24 md:pl-64 md:pb-12">
-          <div className="w-full max-w-[1920px] px-4 py-6 sm:px-6 lg:px-8 2xl:px-10">
+        {/* Main Content — fluid full width for 1920x1080+ with smooth page transition */}
+        <main className="relative pb-24 md:pl-64 md:pb-12">
+          <div
+            key={pathname}
+            className={`animate-page-enter w-full max-w-[1920px] px-4 py-6 transition-opacity duration-200 sm:px-6 lg:px-8 2xl:px-10 ${
+              navigatingTo ? "pointer-events-none opacity-45" : "opacity-100"
+            }`}
+          >
             {children}
           </div>
+
+          {navigatingTo && (
+            <div className="animate-backdrop-in pointer-events-none fixed inset-0 z-40 flex items-center justify-center md:left-64">
+              <div className="animate-panel-in tactile-card flex items-center gap-3 px-4 py-3 shadow-2xl">
+                <Loader2 className="h-4 w-4 animate-spin text-[#3B82F6]" />
+                <span className="font-mono text-xs font-semibold text-[var(--color-text-primary)]">
+                  Memuat{" "}
+                  {NAV_ITEMS.find((n) => n.href === navigatingTo)?.label ??
+                    "halaman"}
+                  ...
+                </span>
+              </div>
+            </div>
+          )}
         </main>
 
         {/* Mobile Bottom Navigation Bar */}
@@ -525,20 +581,27 @@ export function AppShell({
                 item.href === "/"
                   ? pathname === "/"
                   : pathname.startsWith(item.href);
+              const isTargetLoading = navigatingTo === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch
+                  onClick={() => startNavigation(item.href)}
                   className={`flex flex-col items-center gap-1 py-1 text-[10px] transition-colors ${
-                    active
+                    active || isTargetLoading
                       ? "font-medium text-[var(--color-text-primary)]"
                       : "font-normal text-[var(--color-text-secondary)]"
                   }`}
                 >
-                  <Icon
-                    className={`h-4 w-4 ${active ? "text-[#3B82F6]" : ""}`}
-                    strokeWidth={1.6}
-                  />
+                  {isTargetLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-[#3B82F6]" />
+                  ) : (
+                    <Icon
+                      className={`h-4 w-4 ${active ? "text-[#3B82F6]" : ""}`}
+                      strokeWidth={1.6}
+                    />
+                  )}
                   <span>{item.label}</span>
                 </Link>
               );
@@ -549,7 +612,7 @@ export function AppShell({
                 type="button"
                 onClick={() => openTransactionModal(null)}
                 aria-label="Catat transaksi baru"
-                className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#3B82F6] text-white shadow-[0_6px_18px_-4px_rgba(59,130,246,0.65)] transition-colors hover:bg-[#2563EB]"
+                className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#3B82F6] text-white shadow-[0_6px_18px_-4px_rgba(59,130,246,0.65)] transition-[background-color,transform] hover:bg-[#2563EB] active:scale-95"
               >
                 <Plus className="h-5 w-5" strokeWidth={1.75} />
               </button>
@@ -558,20 +621,27 @@ export function AppShell({
             {[NAV_ITEMS[2], NAV_ITEMS[3]].map((item) => {
               const Icon = item.icon;
               const active = pathname.startsWith(item.href);
+              const isTargetLoading = navigatingTo === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch
+                  onClick={() => startNavigation(item.href)}
                   className={`flex flex-col items-center gap-1 py-1 text-[10px] transition-colors ${
-                    active
+                    active || isTargetLoading
                       ? "font-medium text-[var(--color-text-primary)]"
                       : "font-normal text-[var(--color-text-secondary)]"
                   }`}
                 >
-                  <Icon
-                    className={`h-4 w-4 ${active ? "text-[#3B82F6]" : ""}`}
-                    strokeWidth={1.6}
-                  />
+                  {isTargetLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-[#3B82F6]" />
+                  ) : (
+                    <Icon
+                      className={`h-4 w-4 ${active ? "text-[#3B82F6]" : ""}`}
+                      strokeWidth={1.6}
+                    />
+                  )}
                   <span>{item.label}</span>
                 </Link>
               );
@@ -764,6 +834,23 @@ export function AppShell({
                 </div>
               </>
             )}
+          </div>
+        </ModalPortal>
+
+        {/* Full-screen Loading Overlay saat Logout */}
+        <ModalPortal open={loggingOut} align="center">
+          <div className="animate-panel-in tactile-card flex w-full max-w-xs flex-col items-center gap-3 p-6 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#3B82F6]/30 bg-[#3B82F6]/12 text-[#3B82F6]">
+              <Loader2 className="h-6 w-6 animate-spin" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-[var(--color-text-primary)]">
+                Keluar dari akun...
+              </p>
+              <p className="mt-1 font-mono text-xs text-[var(--color-text-secondary)]">
+                Menyimpan sesi Anda
+              </p>
+            </div>
           </div>
         </ModalPortal>
 

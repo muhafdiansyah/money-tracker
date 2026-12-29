@@ -77,6 +77,7 @@ export default function DashboardPage() {
     showBalance,
     toggleShowBalance,
     openTransactionModal,
+    startNavigation,
     toast,
   } = useAppData();
   const { theme } = useTheme();
@@ -342,7 +343,8 @@ export default function DashboardPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/trends"
-            className="hidden h-9 items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6] sm:inline-flex"
+            onClick={() => startNavigation("/trends")}
+            className="hidden h-9 items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6] active:scale-[0.98] sm:inline-flex"
           >
             Lihat Tren
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.6} />
@@ -809,6 +811,7 @@ export default function DashboardPage() {
             </div>
             <Link
               href="/accounts"
+              onClick={() => startNavigation("/accounts")}
               className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--color-text-secondary)] transition-colors hover:text-[#3B82F6]"
             >
               Kelola
@@ -881,6 +884,7 @@ export default function DashboardPage() {
             </div>
             <Link
               href="/transactions"
+              onClick={() => startNavigation("/transactions")}
               className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--color-text-secondary)] transition-colors hover:text-[#3B82F6]"
             >
               Semua
