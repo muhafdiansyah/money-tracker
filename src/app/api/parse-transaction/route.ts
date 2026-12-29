@@ -32,7 +32,7 @@ export interface ParsedTransactionDraft {
   is_incidental: boolean;
 }
 
-const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
+const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 
 export async function GET() {
   const configured = Boolean(process.env.GEMINI_API_KEY?.trim());
@@ -135,6 +135,7 @@ Kembalikan HANYA objek JSON valid dengan format:
 }`;
 
     let lastStatus = 500;
+    let lastErrorDetail = "";
     let rawText: string | null = null;
 
     for (const model of GEMINI_MODELS) {
@@ -170,7 +171,19 @@ Kembalikan HANYA objek JSON valid dengan format:
           rawText = candidateText.trim();
           break;
         }
+        console.error(
+          `[parse-transaction] Empty candidate from ${model}:`,
+          JSON.stringify(payload)
+        );
+        continue;
       }
+
+      const errorText = await res.text().catch(() => "");
+      lastErrorDetail = errorText;
+      console.error(
+        `[parse-transaction] Gemini ${model} error ${res.status}:`,
+        errorText
+      );
 
       if (res.status === 429) {
         return NextResponse.json(
@@ -192,7 +205,7 @@ Kembalikan HANYA objek JSON valid dengan format:
         );
       }
 
-      if (res.status !== 404) {
+      if (res.status !== 404 && res.status !== 400) {
         break;
       }
     }
@@ -204,6 +217,7 @@ Kembalikan HANYA objek JSON valid dengan format:
             lastStatus >= 500
               ? "Layanan Gemini AI sedang mengalami gangguan sementara. Silakan isi form secara manual."
               : "AI tidak dapat memahami teks tersebut. Coba tulis lebih jelas atau isi form secara manual.",
+          detail: lastErrorDetail ? lastErrorDetail.slice(0, 300) : undefined,
         },
         { status: 502 }
       );
