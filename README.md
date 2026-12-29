@@ -118,8 +118,21 @@ Halaman khusus untuk membaca pola pertumbuhan keuangan jangka menengah dan panja
 - **Pintasan Tanggal:** tombol `Hari ini` dan `Kemarin`.
 - **Filter Lengkap:** Mode **Bulan / Rentang Tanggal**, **Kategori**, **Tipe** (`Semua` / `Pengeluaran` / `Pemasukan` / `Transfer`), **Sifat** (`Semua Sifat` / `Rutin` / `Insidental`), dan **Pencarian** keterangan/kategori/akun.
 - **Pengelompokan per Tanggal:** transaksi dikelompokkan otomatis berdasarkan hari (`Hari Ini`, `Kemarin`, tanggal) lengkap dengan selisih arus kas harian.
-- **Ikon & Warna Kategori:** setiap baris transaksi menampilkan ikon & warna dari kategorinya (`ArrowLeftRight` untuk Transfer) serta badge `Insidental` bila berlaku.
+- **Ikon & Warna Kategori:** setiap baris transaksi menampilkan ikon & warna dari kategorinya (`ArrowLeftRight` untuk Transfer) serta badge `Insidental` dan **`+Rp ... admin`** bila berlaku.
 - **Hapus Aman:** menggunakan modal konfirmasi kustom (`ConfirmModal`) sebelum menghapus secara permanen.
+
+### G.1. Biaya Admin / Transfer (`admin_fee`)
+Untuk kasus seperti transfer antar bank, top up e-wallet, atau pembayaran tagihan dengan biaya tambahan tanpa perlu *dobel input*:
+- Tersedia kolom **Biaya Admin / Transfer (opsional)** pada modal transaksi untuk tipe **Keluar** dan **Transfer**, lengkap dengan tombol nominal cepat (**`Rp 1.000`**, **`Rp 2.500`**, **`Rp 6.500`**) dan pratinjau **`Total keluar`**.
+- **Perhitungan Otomatis:**
+  - Saldo **akun asal** otomatis terpotong `nominal + biaya admin` (saldo akun tujuan transfer tetap menerima `nominal` utuh).
+  - Biaya admin otomatis dihitung ke total pengeluaran, selisih/arus kas, target anggaran rutin, dan grafik tren.
+  - Disimpan di kolom `admin_fee BIGINT NOT NULL DEFAULT 0 CHECK (admin_fee >= 0)` pada tabel `public.transactions`.
+
+### G.2. Export Riwayat Transaksi (Excel `.xlsx` & PDF)
+Pada header halaman **Transaksi (`/transactions`)**, tersedia tombol **Excel** dan **PDF** yang mengekspor data persis sesuai **filter aktif** (bulan / rentang tanggal, kategori, tipe, sifat rutin/insidental, dan pencarian):
+- **Excel (`.xlsx`)**: terdiri dari 2 sheet — **`Ringkasan`** (periode, akun, filter, total pemasukan, pengeluaran, biaya admin, selisih) dan **`Transaksi`** (tabel detail termasuk kolom `Biaya Admin` dan `Total Dampak`).
+- **PDF**: laporan *landscape* A4 siap cetak lengkap dengan header, ringkasan KPI, dan tabel terformat (`jspdf-autotable`).
 
 ---
 
@@ -223,6 +236,7 @@ flowchart TD
 | **Tipografi** | `Inter` & `JetBrains Mono` (`next/font/google`) | Hierarki teks utama dan angka tabular / label metadata |
 | **Visualisasi Data** | [Recharts](https://recharts.org/) | Grafik `BarChart` arus kas & `AreaChart` tren bulanan |
 | **Ikon** | [Lucide React](https://lucide.dev/) | Ikon garis konsisten untuk navigasi, kategori, & aksi |
+| **Export Data** | [SheetJS (`xlsx`)](https://sheetjs.com/), [jsPDF](https://github.com/parallax/jsPDF), `jspdf-autotable` | Export riwayat transaksi ke Excel (`.xlsx`) & PDF sesuai filter aktif |
 | **Backend & Auth** | [Supabase](https://supabase.com/) (`@supabase/supabase-js`, `@supabase/ssr`) | Autentikasi email/password, PostgreSQL, trigger otomatis, & RLS |
 | **Hosting & CI/CD** | [Vercel](https://vercel.com/) | Deployment production & preview otomatis |
 
@@ -265,6 +279,7 @@ money-tracker/
 │   │       ├── CountUpIDR.tsx     # Animasi counting nominal Rupiah
 │   │       └── ModalPortal.tsx    # Portal overlay full-screen
 │   ├── lib/
+│   │   ├── export.ts              # Helper export riwayat transaksi (XLSX & PDF)
 │   │   ├── finance.ts             # Perhitungan saldo berjalan & tren bulanan
 │   │   ├── format.ts              # Formatter Rupiah, tanggal, & rentang
 │   │   ├── icons.tsx              # Daftar ikon & warna dinamis
@@ -287,7 +302,7 @@ Tabel utama berada di schema `public` dengan **Row Level Security (RLS)** aktif 
 
 - **`public.accounts`** — Sumber dana (`BANK`, `EWALLET`, `INVESTMENT`, `CASH`, `OTHER`), saldo awal, warna, ikon, dan status arsip.
 - **`public.categories`** — Kategori (`INCOME`, `EXPENSE`), warna, dan ikon.
-- **`public.transactions`** — Transaksi (`INCOME`, `EXPENSE`, `TRANSFER`), nominal (`BIGINT`), tanggal (`DATE`), relasi kategori & sumber dana, keterangan (`note`), serta penanda pengeluaran khusus **`is_incidental`** (`BOOLEAN`).
+- **`public.transactions`** — Transaksi (`INCOME`, `EXPENSE`, `TRANSFER`), nominal (`BIGINT`), biaya admin (`admin_fee BIGINT DEFAULT 0`), tanggal (`DATE`), relasi kategori & sumber dana, keterangan (`note`), serta penanda pengeluaran khusus **`is_incidental`** (`BOOLEAN`).
 - **Trigger `on_auth_user_created`** (schema `private`) — otomatis membuat 4 sumber dana awal dan 13 kategori default setiap kali pengguna baru mendaftar.
 - **Metadata User (`auth.users.raw_user_meta_data`)**: menyimpan `full_name` (nama profil) dan `monthly_budget` (target pengeluaran rutin bulanan).
 
