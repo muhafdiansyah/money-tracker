@@ -195,11 +195,17 @@ export default function DashboardPage() {
     let income = 0;
     let routineExpense = 0;
     let incidentalExpense = 0;
+    let adminFees = 0;
     for (const tx of transactions) {
-      if (tx.type === "INCOME") income += tx.amount;
-      else if (tx.type === "EXPENSE") {
-        if (tx.is_incidental) incidentalExpense += tx.amount;
-        else routineExpense += tx.amount;
+      const fee = tx.type === "INCOME" ? 0 : Math.max(0, Number(tx.admin_fee ?? 0));
+      adminFees += fee;
+      if (tx.type === "INCOME") {
+        income += tx.amount;
+      } else if (tx.type === "EXPENSE") {
+        if (tx.is_incidental) incidentalExpense += tx.amount + fee;
+        else routineExpense += tx.amount + fee;
+      } else if (tx.type === "TRANSFER" && fee > 0) {
+        routineExpense += fee;
       }
     }
     const totalExpense = routineExpense + incidentalExpense;
@@ -209,6 +215,7 @@ export default function DashboardPage() {
       income,
       routineExpense,
       incidentalExpense,
+      adminFees,
       totalExpense,
       net,
       savingsRate,
@@ -268,7 +275,8 @@ export default function DashboardPage() {
     >();
 
     for (const tx of transactions) {
-      if (tx.type === "TRANSFER") continue;
+      const fee = tx.type === "INCOME" ? 0 : Math.max(0, Number(tx.admin_fee ?? 0));
+      if (tx.type === "TRANSFER" && fee === 0) continue;
       const bucketKey =
         dateMode === "MONTH" && month === "ALL" ? tx.date.slice(0, 7) : tx.date;
       const label =
@@ -285,7 +293,8 @@ export default function DashboardPage() {
         expense: 0,
       };
       if (tx.type === "INCOME") existing.income += tx.amount;
-      if (tx.type === "EXPENSE") existing.expense += tx.amount;
+      else if (tx.type === "EXPENSE") existing.expense += tx.amount + fee;
+      else if (tx.type === "TRANSFER") existing.expense += fee;
       map.set(bucketKey, existing);
     }
 
@@ -964,6 +973,11 @@ export default function DashboardPage() {
                           {tx.is_incidental && (
                             <span className="shrink-0 rounded-full border border-amber-500/35 bg-amber-500/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-500">
                               Insidental
+                            </span>
+                          )}
+                          {(tx.admin_fee ?? 0) > 0 && (
+                            <span className="shrink-0 rounded-full border border-[var(--color-border)] bg-[var(--color-card-top)] px-2 py-0.5 font-mono text-[10px] text-[var(--color-text-secondary)]">
+                              +{formatIDR(Number(tx.admin_fee))} admin
                             </span>
                           )}
                         </div>

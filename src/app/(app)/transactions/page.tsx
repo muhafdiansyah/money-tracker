@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
   ArrowLeftRight,
+  Download,
+  FileSpreadsheet,
+  FileText,
   Plus,
   Search,
   TrendingDown,
@@ -11,6 +14,10 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useAppData } from "@/components/AppShell";
+import {
+  exportTransactionsToPDF,
+  exportTransactionsToXLSX,
+} from "@/lib/export";
 import {
   MonthCategoryFilter,
   type DateFilterMode,
@@ -32,7 +39,7 @@ import type {
 } from "@/types/database";
 
 export default function TransactionsPage() {
-  const { accounts, categories, dataVersion, openTransactionModal } =
+  const { accounts, categories, dataVersion, userName, openTransactionModal, toast } =
     useAppData();
 
   const initialRange = getMonthDateRange(getCurrentMonthISO());
@@ -136,11 +143,55 @@ export default function TransactionsPage() {
     let income = 0;
     let expense = 0;
     for (const tx of transactions) {
+      const fee = tx.type === "INCOME" ? 0 : Math.max(0, Number(tx.admin_fee ?? 0));
       if (tx.type === "INCOME") income += tx.amount;
-      else if (tx.type === "EXPENSE") expense += tx.amount;
+      else if (tx.type === "EXPENSE") expense += tx.amount + fee;
+      else if (tx.type === "TRANSFER") expense += fee;
     }
     return { income, expense, net: income - expense };
   }, [transactions]);
+
+  const filterSummary = useMemo(() => {
+    const parts: string[] = [];
+    if (typeFilter !== "ALL") {
+      parts.push(
+        typeFilter === "INCOME"
+          ? "Pemasukan"
+          : typeFilter === "EXPENSE"
+            ? "Pengeluaran"
+            : "Transfer"
+      );
+    }
+    if (incidentalFilter !== "ALL") {
+      parts.push(incidentalFilter === "ROUTINE" ? "Rutin" : "Insidental");
+    }
+    if (categoryId) {
+      parts.push(categoryMap.get(categoryId)?.name ?? "Kategori");
+    }
+    if (search.trim()) {
+      parts.push(`Cari: "${search.trim()}"`);
+    }
+    return parts.length > 0 ? parts.join(", ") : "Semua transaksi";
+  }, [typeFilter, incidentalFilter, categoryId, categoryMap, search]);
+
+  function handleExport(format: "xlsx" | "pdf") {
+    if (transactions.length === 0) {
+      toast("Tidak ada transaksi untuk diekspor", "info");
+      return;
+    }
+    const meta = { periodLabel, userName, filterSummary };
+    try {
+      if (format === "xlsx") {
+        exportTransactionsToXLSX(transactions, meta);
+        toast("Export Excel (.xlsx) berhasil diunduh", "success");
+      } else {
+        exportTransactionsToPDF(transactions, meta);
+        toast("Export PDF berhasil diunduh", "success");
+      }
+    } catch {
+      toast("Gagal mengekspor data, coba lagi", "error");
+    }
+  }
 
   const groupedByDate = useMemo(() => {
     const groups = new Map<
@@ -150,12 +201,13 @@ export default function TransactionsPage() {
 
     for (const tx of transactions) {
       const existing = groups.get(tx.date);
+      const fee = tx.type === "INCOME" ? 0 : Math.max(0, Number(tx.admin_fee ?? 0));
       const delta =
         tx.type === "INCOME"
           ? tx.amount
           : tx.type === "EXPENSE"
-            ? -tx.amount
-            : 0;
+            ? -(tx.amount + fee)
+            : -fee;
 
       if (existing) {
         existing.items.push(tx);
@@ -186,14 +238,36 @@ export default function TransactionsPage() {
             Transaksi
           </h1>
         </div>
-        <button
-          type="button"
-          onClick={() => openTransactionModal(null)}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:translate-y-px"
-        >
-          <Plus className="h-4 w-4" strokeWidth={1.75} />
-          Catat Transaksi
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => handleExport("xlsx")}
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-income-border)] hover:text-[var(--color-income)] active:scale-[0.98]"
+            title="Export ke Excel (.xlsx)"
+          >
+            <FileSpreadsheet className="h-4 w-4" strokeWidth={1.6} />
+            <span>Excel</span>
+            <Download className="h-3.5 w-3.5 opacity-70" strokeWidth={1.6} />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleExport("pdf")}
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-expense-border)] hover:text-[var(--color-expense)] active:scale-[0.98]"
+            title="Export ke PDF"
+          >
+            <FileText className="h-4 w-4" strokeWidth={1.6} />
+            <span>PDF</span>
+            <Download className="h-3.5 w-3.5 opacity-70" strokeWidth={1.6} />
+          </button>
+          <button
+            type="button"
+            onClick={() => openTransactionModal(null)}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:scale-[0.98]"
+          >
+            <Plus className="h-4 w-4" strokeWidth={1.75} />
+            Catat Transaksi
+          </button>
+        </div>
       </div>
 
       {/* Filter Bulan / Rentang & Kategori */}
@@ -434,6 +508,11 @@ export default function TransactionsPage() {
                             {tx.is_incidental && (
                               <span className="shrink-0 rounded-full border border-amber-500/35 bg-amber-500/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-500">
                                 Insidental
+                              </span>
+                            )}
+                            {(tx.admin_fee ?? 0) > 0 && (
+                              <span className="shrink-0 rounded-full border border-[var(--color-border)] bg-[var(--color-card-top)] px-2 py-0.5 font-mono text-[10px] text-[var(--color-text-secondary)]">
+                                +{formatIDR(Number(tx.admin_fee))} admin
                               </span>
                             )}
                           </div>

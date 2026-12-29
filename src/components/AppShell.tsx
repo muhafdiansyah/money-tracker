@@ -207,7 +207,7 @@ export function AppShell({
         .order("name", { ascending: true }),
       supabase
         .from("transactions")
-        .select("type, amount, date, account_id, to_account_id, is_incidental"),
+        .select("type, amount, date, account_id, to_account_id, is_incidental, admin_fee"),
     ]);
 
     const rawAccounts = (accRes.data ?? []) as Account[];

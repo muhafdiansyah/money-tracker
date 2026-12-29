@@ -30,6 +30,7 @@ import type {
 } from "@/types/database";
 
 const QUICK_AMOUNTS = [10_000, 25_000, 50_000, 100_000, 250_000];
+const QUICK_ADMIN_FEES = [1_000, 2_500, 6_500];
 
 interface TransactionModalProps {
   open: boolean;
@@ -68,6 +69,7 @@ export function TransactionModal({
   const [date, setDate] = useState<string>(getTodayISO());
   const [note, setNote] = useState<string>("");
   const [isIncidental, setIsIncidental] = useState<boolean>(false);
+  const [adminFee, setAdminFee] = useState<number>(0);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -90,6 +92,7 @@ export function TransactionModal({
       setDate(editingTransaction.date);
       setNote(editingTransaction.note ?? "");
       setIsIncidental(Boolean(editingTransaction.is_incidental));
+      setAdminFee(Number(editingTransaction.admin_fee ?? 0));
     } else {
       setType("EXPENSE");
       setAmount(0);
@@ -100,6 +103,7 @@ export function TransactionModal({
       setDate(getTodayISO());
       setNote("");
       setIsIncidental(false);
+      setAdminFee(0);
     }
   }, [open, editingTransaction, categories, activeAccounts]);
 
@@ -172,6 +176,7 @@ export function TransactionModal({
         to_account_id: type === "TRANSFER" ? toAccountId : null,
         note: note.trim(),
         is_incidental: type === "EXPENSE" ? isIncidental : false,
+        admin_fee: type === "INCOME" ? 0 : Math.max(0, adminFee),
       };
 
       if (editingTransaction) {
@@ -531,6 +536,70 @@ export function TransactionModal({
                   className="tactile-input h-10 w-full pl-9 pr-3 font-mono text-sm"
                 />
               </div>
+            </div>
+          )}
+
+          {/* Biaya Admin / Transfer */}
+          {type !== "INCOME" && (
+            <div>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <label
+                  htmlFor="tx-admin-fee"
+                  className="tactile-label block"
+                >
+                  Biaya Admin / Transfer (opsional)
+                </label>
+                {adminFee > 0 && (
+                  <span className="tabular-nums font-mono text-[11px] font-semibold text-[var(--color-expense)]">
+                    Total keluar: {formatIDR(amount + adminFee)}
+                  </span>
+                )}
+              </div>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-sm text-[var(--color-text-secondary)]">
+                  Rp
+                </span>
+                <input
+                  id="tx-admin-fee"
+                  type="text"
+                  inputMode="numeric"
+                  value={formatCurrencyInput(adminFee)}
+                  onChange={(e) =>
+                    setAdminFee(parseCurrencyInput(e.target.value))
+                  }
+                  placeholder="0 (contoh: 2.500)"
+                  className="tactile-input tabular-nums h-10 w-full pl-10 pr-3 font-mono text-sm font-semibold"
+                />
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {QUICK_ADMIN_FEES.map((fee) => (
+                  <button
+                    key={fee}
+                    type="button"
+                    onClick={() => setAdminFee(fee)}
+                    className={`tabular-nums h-7 rounded-full border px-2.5 font-mono text-[11px] transition-colors ${
+                      adminFee === fee
+                        ? "border-[#3B82F6] bg-[#3B82F6]/15 font-semibold text-[#3B82F6]"
+                        : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                    }`}
+                  >
+                    {formatIDR(fee)}
+                  </button>
+                ))}
+                {adminFee > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setAdminFee(0)}
+                    className="h-7 rounded-full border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-2.5 font-mono text-[11px] text-[var(--color-expense)]"
+                  >
+                    Hapus
+                  </button>
+                )}
+              </div>
+              <p className="mt-1.5 text-xs text-[var(--color-text-secondary)]">
+                Otomatis memotong saldo akun asal dan tercatat sebagai
+                pengeluaran tanpa perlu input terpisah
+              </p>
             </div>
           )}
 

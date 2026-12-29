@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS public.transactions (
   to_account_id UUID REFERENCES public.accounts(id) ON DELETE RESTRICT,
   note TEXT NOT NULL DEFAULT '',
   is_incidental BOOLEAN NOT NULL DEFAULT false,
+  admin_fee BIGINT NOT NULL DEFAULT 0 CHECK (admin_fee >= 0),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT transfer_requires_target CHECK (
     (type = 'TRANSFER' AND to_account_id IS NOT NULL AND to_account_id <> account_id)

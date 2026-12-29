@@ -40,6 +40,7 @@ export interface Transaction {
   to_account_id: string | null;
   note: string;
   is_incidental?: boolean;
+  admin_fee?: number;
   created_at: string;
 }
 

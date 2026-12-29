@@ -7,7 +7,13 @@ import { formatMonthLabel, shiftMonth } from "@/lib/format";
 
 export type TransactionSummaryRow = Pick<
   Transaction,
-  "type" | "amount" | "date" | "account_id" | "to_account_id" | "is_incidental"
+  | "type"
+  | "amount"
+  | "date"
+  | "account_id"
+  | "to_account_id"
+  | "is_incidental"
+  | "admin_fee"
 >;
 
 export interface MonthlyTrendPoint {
@@ -15,8 +21,8 @@ export interface MonthlyTrendPoint {
   label: string; // e.g., "Des 26"
   fullLabel: string; // e.g., "Desember 2026"
   income: number;
-  expense: number; // rutin + insidental
-  routineExpense: number; // di luar insidental
+  expense: number; // rutin + insidental + biaya admin
+  routineExpense: number; // di luar insidental (termasuk biaya admin rutin/transfer)
   incidentalExpense: number; // khusus / insidental
   balance: number;
 }
@@ -25,29 +31,28 @@ export function computeAccountsWithBalances(
   accounts: Account[],
   transactions: Pick<
     Transaction,
-    "type" | "amount" | "account_id" | "to_account_id"
+    "type" | "amount" | "account_id" | "to_account_id" | "admin_fee"
   >[]
 ): AccountWithBalance[] {
   const deltaMap = new Map<string, number>();
   const countMap = new Map<string, number>();
 
   for (const tx of transactions) {
+    const amt = Number(tx.amount);
+    const fee = tx.type === "INCOME" ? 0 : Math.max(0, Number(tx.admin_fee ?? 0));
     countMap.set(tx.account_id, (countMap.get(tx.account_id) ?? 0) + 1);
 
     if (tx.type === "INCOME") {
-      deltaMap.set(
-        tx.account_id,
-        (deltaMap.get(tx.account_id) ?? 0) + Number(tx.amount)
-      );
+      deltaMap.set(tx.account_id, (deltaMap.get(tx.account_id) ?? 0) + amt);
     } else if (tx.type === "EXPENSE") {
       deltaMap.set(
         tx.account_id,
-        (deltaMap.get(tx.account_id) ?? 0) - Number(tx.amount)
+        (deltaMap.get(tx.account_id) ?? 0) - (amt + fee)
       );
     } else if (tx.type === "TRANSFER") {
       deltaMap.set(
         tx.account_id,
-        (deltaMap.get(tx.account_id) ?? 0) - Number(tx.amount)
+        (deltaMap.get(tx.account_id) ?? 0) - (amt + fee)
       );
       if (tx.to_account_id) {
         countMap.set(
@@ -56,7 +61,7 @@ export function computeAccountsWithBalances(
         );
         deltaMap.set(
           tx.to_account_id,
-          (deltaMap.get(tx.to_account_id) ?? 0) + Number(tx.amount)
+          (deltaMap.get(tx.to_account_id) ?? 0) + amt
         );
       }
     }
@@ -72,7 +77,7 @@ export function computeAccountsWithBalances(
 
 /**
  * Menghitung tren bulanan (Pemasukan, Pengeluaran Rutin & Insidental,
- * dan Jumlah Saldo kumulatif) selama `monthsCount` bulan hingga `anchorMonth` (YYYY-MM).
+ * biaya admin, dan Jumlah Saldo kumulatif) selama `monthsCount` bulan hingga `anchorMonth`.
  */
 export function computeMonthlyTrends(
   accounts: AccountWithBalance[],
@@ -103,6 +108,7 @@ export function computeMonthlyTrends(
     if (!tx.date) continue;
     const txMonth = tx.date.slice(0, 7);
     const amt = Number(tx.amount);
+    const fee = tx.type === "INCOME" ? 0 : Math.max(0, Number(tx.admin_fee ?? 0));
 
     if (tx.type === "INCOME") {
       incomeByMonth.set(txMonth, (incomeByMonth.get(txMonth) ?? 0) + amt);
@@ -110,14 +116,20 @@ export function computeMonthlyTrends(
       if (tx.is_incidental) {
         incidentalExpenseByMonth.set(
           txMonth,
-          (incidentalExpenseByMonth.get(txMonth) ?? 0) + amt
+          (incidentalExpenseByMonth.get(txMonth) ?? 0) + amt + fee
         );
       } else {
         routineExpenseByMonth.set(
           txMonth,
-          (routineExpenseByMonth.get(txMonth) ?? 0) + amt
+          (routineExpenseByMonth.get(txMonth) ?? 0) + amt + fee
         );
       }
+    } else if (tx.type === "TRANSFER" && fee > 0) {
+      // Biaya admin transfer dihitung sebagai pengeluaran rutin
+      routineExpenseByMonth.set(
+        txMonth,
+        (routineExpenseByMonth.get(txMonth) ?? 0) + fee
+      );
     }
 
     let activeDelta = 0;
@@ -129,10 +141,11 @@ export function computeMonthlyTrends(
     if (tx.type === "INCOME" && fromActive) {
       activeDelta = amt;
     } else if (tx.type === "EXPENSE" && fromActive) {
-      activeDelta = -amt;
+      activeDelta = -(amt + fee);
     } else if (tx.type === "TRANSFER") {
-      if (fromActive && !toActive) activeDelta = -amt;
-      else if (!fromActive && toActive) activeDelta = amt;
+      if (fromActive) activeDelta -= fee;
+      if (fromActive && !toActive) activeDelta -= amt;
+      else if (!fromActive && toActive) activeDelta += amt;
     }
 
     if (activeDelta !== 0) {
