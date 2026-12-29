@@ -9,8 +9,6 @@ import {
   ArrowRight,
   BarChart3,
   Clock,
-  Eye,
-  EyeOff,
   Landmark,
   Layers,
   Loader2,
@@ -22,6 +20,9 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { ModalPortal } from "@/components/ui/ModalPortal";
+import { CountUpIDR } from "@/components/ui/CountUpIDR";
+import { BalanceToggle } from "@/components/ui/BalanceToggle";
 import {
   Bar,
   BarChart,
@@ -34,10 +35,14 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { useAppData } from "@/components/AppShell";
 import { useTheme } from "@/components/ThemeProvider";
-import { MonthCategoryFilter } from "@/components/MonthCategoryFilter";
+import {
+  MonthCategoryFilter,
+  type DateFilterMode,
+} from "@/components/MonthCategoryFilter";
 import {
   formatCompactIDR,
   formatCurrencyInput,
+  formatDateRangeLabel,
   formatIDR,
   formatMonthLabel,
   formatShortDate,
@@ -72,6 +77,7 @@ export default function DashboardPage() {
     showBalance,
     toggleShowBalance,
     openTransactionModal,
+    toast,
   } = useAppData();
   const { theme } = useTheme();
   const isDark = theme === "dark";
@@ -90,7 +96,11 @@ export default function DashboardPage() {
     [isDark]
   );
 
+  const initialRange = getMonthDateRange(getCurrentMonthISO());
+  const [dateMode, setDateMode] = useState<DateFilterMode>("MONTH");
   const [month, setMonth] = useState<string>(getCurrentMonthISO());
+  const [startDate, setStartDate] = useState<string>(initialRange.start);
+  const [endDate, setEndDate] = useState<string>(initialRange.end);
   const [categoryId, setCategoryId] = useState<string>("");
   const [breakdownType, setBreakdownType] = useState<CategoryType>("EXPENSE");
   const [rawTransactions, setRawTransactions] = useState<Transaction[]>([]);
@@ -113,7 +123,10 @@ export default function DashboardPage() {
         .order("date", { ascending: false })
         .order("created_at", { ascending: false });
 
-      if (month !== "ALL") {
+      if (dateMode === "RANGE") {
+        if (startDate) query = query.gte("date", startDate);
+        if (endDate) query = query.lte("date", endDate);
+      } else if (month !== "ALL") {
         const { start, end } = getMonthDateRange(month);
         query = query.gte("date", start).lte("date", end);
       }
@@ -133,7 +146,12 @@ export default function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [month, categoryId, dataVersion]);
+  }, [dateMode, month, startDate, endDate, categoryId, dataVersion]);
+
+  const periodLabel =
+    dateMode === "RANGE"
+      ? formatDateRangeLabel(startDate, endDate)
+      : formatMonthLabel(month);
 
   const activeAccounts = useMemo(
     () => accounts.filter((a) => !a.is_archived),
@@ -197,14 +215,16 @@ export default function DashboardPage() {
   }, [transactions]);
 
   const budgetProgress = useMemo(() => {
-    if (monthlyBudget <= 0 || month === "ALL") return null;
+    if (monthlyBudget <= 0 || dateMode === "RANGE" || month === "ALL") {
+      return null;
+    }
     const used = kpi.routineExpense;
     const percent = Math.round((used / monthlyBudget) * 100);
     const overBy = used - monthlyBudget;
     const status: "safe" | "warning" | "over" =
       used > monthlyBudget ? "over" : percent >= 80 ? "warning" : "safe";
     return { used, percent, overBy, status };
-  }, [monthlyBudget, kpi.routineExpense, month]);
+  }, [monthlyBudget, kpi.routineExpense, dateMode, month]);
 
   const categoryBreakdown = useMemo(() => {
     const map = new Map<
@@ -248,9 +268,10 @@ export default function DashboardPage() {
 
     for (const tx of transactions) {
       if (tx.type === "TRANSFER") continue;
-      const bucketKey = month === "ALL" ? tx.date.slice(0, 7) : tx.date;
+      const bucketKey =
+        dateMode === "MONTH" && month === "ALL" ? tx.date.slice(0, 7) : tx.date;
       const label =
-        month === "ALL"
+        dateMode === "MONTH" && month === "ALL"
           ? formatMonthLabel(bucketKey).slice(0, 3) +
             " " +
             bucketKey.slice(2, 4)
@@ -268,7 +289,7 @@ export default function DashboardPage() {
     }
 
     return Array.from(map.values()).sort((a, b) => a.key.localeCompare(b.key));
-  }, [transactions, month]);
+  }, [transactions, dateMode, month]);
 
   const recentTransactions = useMemo(
     () => transactions.slice(0, 7),
@@ -288,6 +309,12 @@ export default function DashboardPage() {
     try {
       await updateMonthlyBudget(draftBudget);
       setBudgetModalOpen(false);
+      toast(
+        draftBudget > 0
+          ? "Target pengeluaran bulanan disimpan"
+          : "Target pengeluaran dinonaktifkan",
+        "success"
+      );
     } catch (err) {
       setBudgetError(
         err instanceof Error ? err.message : "Gagal menyimpan target"
@@ -304,7 +331,7 @@ export default function DashboardPage() {
         <div>
           <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-nested)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--color-text-secondary)]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#3B82F6]" />
-            <span>{formatMonthLabel(month)}</span>
+            <span>{periodLabel}</span>
             <span className="opacity-50">/</span>
             <span className="text-[var(--color-income)]">LIVE</span>
           </div>
@@ -312,10 +339,10 @@ export default function DashboardPage() {
             Ringkasan
           </h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/trends"
-            className="hidden h-10 items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3.5 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6] sm:inline-flex"
+            className="hidden h-9 items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6] sm:inline-flex"
           >
             Lihat Tren
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.6} />
@@ -323,7 +350,7 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={() => openTransactionModal(null)}
-            className="hidden h-10 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:translate-y-px sm:inline-flex"
+            className="hidden h-9 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-xs font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:scale-[0.98] sm:inline-flex"
           >
             <Plus className="h-4 w-4" strokeWidth={1.75} />
             Catat Transaksi
@@ -338,6 +365,12 @@ export default function DashboardPage() {
         categoryId={categoryId}
         onCategoryChange={setCategoryId}
         categories={categories}
+        dateMode={dateMode}
+        onDateModeChange={setDateMode}
+        startDate={startDate}
+        endDate={endDate}
+        onStartDateChange={setStartDate}
+        onEndDateChange={setEndDate}
       />
 
       {/* Alert Target Pengeluaran Melebihi Batas */}
@@ -397,97 +430,100 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Tactile Bento KPI Grid */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="tactile-card col-span-2 p-6 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[#3B82F6]/45 sm:col-span-1">
-          <div className="flex items-center justify-between">
-            <span className="tactile-label">Total Saldo</span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={toggleShowBalance}
-                aria-label={showBalance ? "Sembunyikan saldo" : "Tampilkan saldo"}
-                title={showBalance ? "Sembunyikan saldo" : "Tampilkan saldo"}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6]"
-              >
-                {showBalance ? (
-                  <EyeOff className="h-4 w-4" strokeWidth={1.6} />
-                ) : (
-                  <Eye className="h-4 w-4" strokeWidth={1.6} />
-                )}
-              </button>
+      {/* Unified KPI Grid */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div
+          className="animate-card-in tactile-card min-w-0 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[#3B82F6]/45"
+          style={{ animationDelay: "0ms" }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="tactile-label truncate">Total Saldo</span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <BalanceToggle
+                show={showBalance}
+                onToggle={toggleShowBalance}
+                compact
+              />
               <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#3B82F6]/25 bg-[#3B82F6]/12 text-[#3B82F6]">
                 <Wallet className="h-4 w-4" strokeWidth={1.6} />
               </span>
             </div>
           </div>
-          <p className="tabular-nums mt-4 text-[26px] font-medium leading-none text-[var(--color-text-primary)]">
-            {showBalance ? formatIDR(totalAssets) : "Rp ••••••"}
+          <p className="tabular-nums mt-4 break-words font-mono text-lg font-semibold leading-tight tracking-tight text-[var(--color-text-primary)] sm:text-xl 2xl:text-2xl">
+            <CountUpIDR value={totalAssets} masked={!showBalance} />
           </p>
-          <p className="mt-2 font-mono text-xs text-[var(--color-text-secondary)]">
+          <p className="mt-2 truncate font-mono text-xs text-[var(--color-text-secondary)]">
             {activeAccounts.length} sumber dana aktif
           </p>
         </div>
 
-        <div className="tactile-card p-6 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-income-border)]">
-          <div className="flex items-center justify-between">
-            <span className="tactile-label">Pemasukan</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-income-border)] bg-[var(--color-income-bg)] text-[var(--color-income)]">
+        <div
+          className="animate-card-in tactile-card min-w-0 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-income-border)]"
+          style={{ animationDelay: "50ms" }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="tactile-label truncate">Pemasukan</span>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--color-income-border)] bg-[var(--color-income-bg)] text-[var(--color-income)]">
               <TrendingUp className="h-4 w-4" strokeWidth={1.6} />
             </span>
           </div>
-          <p className="tabular-nums mt-4 text-[20px] font-medium leading-none text-[var(--color-income)] sm:text-[24px]">
-            {formatIDR(kpi.income)}
+          <p className="tabular-nums mt-4 break-words font-mono text-lg font-semibold leading-tight tracking-tight text-[var(--color-income)] sm:text-xl 2xl:text-2xl">
+            <CountUpIDR value={kpi.income} />
           </p>
           <p className="mt-2 truncate font-mono text-xs text-[var(--color-text-secondary)]">
-            {formatMonthLabel(month)}
+            {periodLabel}
           </p>
         </div>
 
-        <div className="tactile-card p-6 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-expense-border)]">
-          <div className="flex items-center justify-between">
-            <span className="tactile-label">Pengeluaran Rutin</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] text-[var(--color-expense)]">
+        <div
+          className="animate-card-in tactile-card min-w-0 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-expense-border)]"
+          style={{ animationDelay: "100ms" }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="tactile-label truncate">Pengeluaran</span>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] text-[var(--color-expense)]">
               <TrendingDown className="h-4 w-4" strokeWidth={1.6} />
             </span>
           </div>
-          <p className="tabular-nums mt-4 text-[20px] font-medium leading-none text-[var(--color-expense)] sm:text-[24px]">
-            {formatIDR(kpi.routineExpense)}
+          <p className="tabular-nums mt-4 break-words font-mono text-lg font-semibold leading-tight tracking-tight text-[var(--color-expense)] sm:text-xl 2xl:text-2xl">
+            <CountUpIDR value={kpi.routineExpense} />
           </p>
           <p className="mt-2 truncate font-mono text-xs text-[var(--color-text-secondary)]">
             {kpi.incidentalExpense > 0
-              ? `+ Insidental ${formatIDR(kpi.incidentalExpense)}`
-              : formatMonthLabel(month)}
+              ? `Rutin · +Insidental ${formatIDR(kpi.incidentalExpense)}`
+              : periodLabel}
           </p>
         </div>
 
-        <div className="tactile-card col-span-2 p-6 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)] sm:col-span-1">
-          <div className="flex items-center justify-between">
-            <span className="tactile-label">Arus Kas</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-primary)]">
+        <div
+          className="animate-card-in tactile-card min-w-0 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)]"
+          style={{ animationDelay: "150ms" }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="tactile-label truncate">Selisih</span>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-primary)]">
               <Activity className="h-4 w-4" strokeWidth={1.6} />
             </span>
           </div>
           <p
-            className={`tabular-nums mt-4 text-[22px] font-medium leading-none sm:text-[24px] ${
+            className={`tabular-nums mt-4 break-words font-mono text-lg font-semibold leading-tight tracking-tight sm:text-xl 2xl:text-2xl ${
               kpi.net >= 0
                 ? "text-[var(--color-text-primary)]"
                 : "text-[var(--color-expense)]"
             }`}
           >
-            {kpi.net > 0 ? "+" : ""}
-            {formatIDR(kpi.net)}
+            <CountUpIDR value={kpi.net} showPlus />
           </p>
-          <p className="mt-2 font-mono text-xs text-[var(--color-text-secondary)]">
+          <p className="mt-2 truncate font-mono text-xs text-[var(--color-text-secondary)]">
             {kpi.savingsRate !== null
-              ? `TABUNGAN ${kpi.savingsRate}%`
-              : "TANPA PEMASUKAN"}
+              ? `Rasio tabungan ${kpi.savingsRate}%`
+              : "Tanpa pemasukan"}
           </p>
         </div>
       </div>
 
       {/* Widget Target Pengeluaran Bulanan */}
-      {month !== "ALL" && (
+      {dateMode === "MONTH" && month !== "ALL" && (
         <section className="tactile-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -553,9 +589,9 @@ export default function DashboardPage() {
                 <BarChart3 className="h-4 w-4" strokeWidth={1.6} />
               </span>
               <div>
-                <span className="tactile-label">Arus Kas Bulan Ini</span>
+                <span className="tactile-label">Arus Kas Periode</span>
                 <h2 className="mt-0.5 text-lg font-medium text-[var(--color-text-primary)]">
-                  {formatMonthLabel(month)}
+                  {periodLabel}
                 </h2>
               </div>
             </div>
@@ -652,26 +688,26 @@ export default function DashboardPage() {
         </section>
 
         {/* Ranked Category Breakdown */}
-        <section className="tactile-card p-6 lg:col-span-4">
-          <div className="mb-5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)]">
+        <section className="tactile-card min-w-0 p-6 lg:col-span-4">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)]">
                 <Layers className="h-4 w-4" strokeWidth={1.6} />
               </span>
-              <div>
+              <div className="min-w-0">
                 <span className="tactile-label">Distribusi</span>
-                <h2 className="mt-0.5 text-lg font-medium text-[var(--color-text-primary)]">
+                <h2 className="mt-0.5 truncate text-lg font-medium text-[var(--color-text-primary)]">
                   Per kategori
                 </h2>
               </div>
             </div>
 
             {!selectedCategory && (
-              <div className="flex rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-0.5 font-mono text-[11px]">
+              <div className="grid w-full grid-cols-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-0.5 font-mono text-[11px] sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setBreakdownType("EXPENSE")}
-                  className={`rounded-md px-2.5 py-1 transition-colors ${
+                  className={`rounded-md px-2.5 py-1.5 text-center transition-colors ${
                     breakdownType === "EXPENSE"
                       ? "bg-[var(--color-expense-bg)] font-semibold text-[var(--color-expense)]"
                       : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
@@ -682,7 +718,7 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => setBreakdownType("INCOME")}
-                  className={`rounded-md px-2.5 py-1 transition-colors ${
+                  className={`rounded-md px-2.5 py-1.5 text-center transition-colors ${
                     breakdownType === "INCOME"
                       ? "bg-[var(--color-income-bg)] font-semibold text-[var(--color-income)]"
                       : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
@@ -954,15 +990,15 @@ export default function DashboardPage() {
       </div>
 
       {/* Modal Atur Target Pengeluaran Bulanan */}
-      {budgetModalOpen && (
+      <ModalPortal
+        open={budgetModalOpen}
+        onClose={() => setBudgetModalOpen(false)}
+        align="center"
+      >
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4"
-          onClick={() => setBudgetModalOpen(false)}
+          className="animate-panel-in tactile-card w-full max-w-sm p-6"
+          onClick={(e) => e.stopPropagation()}
         >
-          <div
-            className="tactile-card w-full max-w-sm rounded-t-2xl p-6 sm:rounded-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-base font-medium text-[var(--color-text-primary)]">
                 Target Pengeluaran Bulanan
@@ -1024,8 +1060,7 @@ export default function DashboardPage() {
               </button>
             </form>
           </div>
-        </div>
-      )}
+      </ModalPortal>
     </div>
   );
 }

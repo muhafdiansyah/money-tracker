@@ -4,8 +4,6 @@ import { useMemo, useState } from "react";
 import {
   Archive,
   ArchiveRestore,
-  Eye,
-  EyeOff,
   Loader2,
   Pencil,
   Plus,
@@ -15,6 +13,9 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useAppData } from "@/components/AppShell";
+import { ModalPortal } from "@/components/ui/ModalPortal";
+import { CountUpIDR } from "@/components/ui/CountUpIDR";
+import { BalanceToggle } from "@/components/ui/BalanceToggle";
 import {
   formatCurrencyInput,
   formatIDR,
@@ -54,6 +55,8 @@ export default function AccountsPage() {
     showBalance,
     toggleShowBalance,
     refreshAll,
+    confirm,
+    toast,
   } = useAppData();
   const [showArchived, setShowArchived] = useState(false);
 
@@ -158,6 +161,12 @@ export default function AccountsPage() {
 
       await refreshAll();
       setModalOpen(false);
+      toast(
+        editing
+          ? "Sumber dana berhasil diperbarui"
+          : "Sumber dana berhasil ditambahkan",
+        "success"
+      );
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Gagal menyimpan sumber dana"
@@ -180,18 +189,28 @@ export default function AccountsPage() {
 
   async function handleDelete(acc: AccountWithBalance) {
     if (acc.transaction_count > 0) {
-      const confirmArchive = window.confirm(
-        `"${acc.name}" sudah memiliki ${acc.transaction_count} transaksi sehingga tidak dapat dihapus permanen. Arsipkan sumber dana ini saja?`
-      );
+      const confirmArchive = await confirm({
+        title: "Arsipkan Sumber Dana",
+        message: `"${acc.name}" sudah memiliki ${acc.transaction_count} transaksi sehingga tidak dapat dihapus permanen. Arsipkan sumber dana ini saja?`,
+        confirmLabel: "Ya, Arsipkan",
+        cancelLabel: "Batal",
+        variant: "warning",
+      });
       if (confirmArchive) {
         await handleArchiveToggle(acc);
+        toast(`"${acc.name}" telah diarsipkan`, "info");
       }
       return;
     }
 
-    if (!window.confirm(`Hapus sumber dana "${acc.name}" secara permanen?`)) {
-      return;
-    }
+    const ok = await confirm({
+      title: "Hapus Sumber Dana",
+      message: `Hapus sumber dana "${acc.name}" secara permanen? Tindakan ini tidak dapat dibatalkan.`,
+      confirmLabel: "Ya, Hapus",
+      cancelLabel: "Batal",
+      variant: "danger",
+    });
+    if (!ok) return;
 
     const supabase = createClient();
     const { error: err } = await supabase
@@ -199,9 +218,10 @@ export default function AccountsPage() {
       .delete()
       .eq("id", acc.id);
     if (err) {
-      window.alert(err.message);
+      toast(err.message, "error");
       return;
     }
+    toast(`"${acc.name}" berhasil dihapus`, "success");
     await refreshAll();
   }
 
@@ -265,33 +285,23 @@ export default function AccountsPage() {
       </div>
 
       {/* Total Balance Summary */}
-      <div className="tactile-card p-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+      <div className="animate-card-in tactile-card min-w-0 p-6">
+        <div className="flex items-center justify-between gap-2">
+          <span className="tactile-label">Total Saldo Aktif</span>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <BalanceToggle
+              show={showBalance}
+              onToggle={toggleShowBalance}
+              compact
+            />
             <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#3B82F6]/25 bg-[#3B82F6]/12 text-[#3B82F6]">
               <Wallet className="h-4 w-4" strokeWidth={1.6} />
             </span>
-            <span className="tactile-label">Total Saldo Aktif</span>
           </div>
-          <button
-            type="button"
-            onClick={toggleShowBalance}
-            aria-label={showBalance ? "Sembunyikan saldo" : "Tampilkan saldo"}
-            title={showBalance ? "Sembunyikan saldo" : "Tampilkan saldo"}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-2.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6]"
-          >
-            {showBalance ? (
-              <EyeOff className="h-3.5 w-3.5" strokeWidth={1.6} />
-            ) : (
-              <Eye className="h-3.5 w-3.5" strokeWidth={1.6} />
-            )}
-            <span>{showBalance ? "Sembunyikan" : "Tampilkan"}</span>
-          </button>
         </div>
-        <p className="tabular-nums mt-3 text-[34px] font-medium leading-none tracking-tight text-[var(--color-text-primary)] sm:text-[40px]">
-          {showBalance ? formatIDR(totalBalance) : "Rp ••••••"}
+        <p className="tabular-nums mt-4 break-words font-mono text-2xl font-semibold leading-tight tracking-tight text-[var(--color-text-primary)] sm:text-3xl">
+          <CountUpIDR value={totalBalance} masked={!showBalance} />
         </p>
-
       </div>
 
       {/* Grouped Accounts Cards (Bank, E-Wallet, Investasi, Tunai) */}
@@ -490,15 +500,11 @@ export default function AccountsPage() {
       )}
 
       {/* Create / Edit Modal */}
-      {modalOpen && (
+      <ModalPortal open={modalOpen} onClose={() => setModalOpen(false)}>
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4"
-          onClick={() => setModalOpen(false)}
+          className="animate-panel-in tactile-card max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl p-6 sm:rounded-2xl"
+          onClick={(e) => e.stopPropagation()}
         >
-          <div
-            className="tactile-card max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl p-6 sm:rounded-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
             <div className="mb-5 flex items-center justify-between">
               <h2 className="text-base font-medium text-[var(--color-text-primary)]">
                 {editing ? "Edit Sumber Dana" : "Tambah Sumber Dana"}
@@ -622,8 +628,7 @@ export default function AccountsPage() {
               </button>
             </form>
           </div>
-        </div>
-      )}
+      </ModalPortal>
     </div>
   );
 }

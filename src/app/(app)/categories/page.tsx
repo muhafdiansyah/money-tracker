@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useAppData } from "@/components/AppShell";
+import { ModalPortal } from "@/components/ui/ModalPortal";
 import {
   CATEGORY_ICON_OPTIONS,
   COLOR_SWATCHES,
@@ -20,7 +21,7 @@ import {
 import type { Category, CategoryType } from "@/types/database";
 
 export default function CategoriesPage() {
-  const { categories, loadingMeta, refreshAll } = useAppData();
+  const { categories, loadingMeta, refreshAll, confirm, toast } = useAppData();
   const [activeTab, setActiveTab] = useState<CategoryType>("EXPENSE");
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -104,6 +105,12 @@ export default function CategoriesPage() {
       setActiveTab(type);
       await refreshAll();
       setModalOpen(false);
+      toast(
+        editing
+          ? "Kategori berhasil diperbarui"
+          : "Kategori berhasil ditambahkan",
+        "success"
+      );
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Gagal menyimpan kategori"
@@ -114,13 +121,14 @@ export default function CategoriesPage() {
   }
 
   async function handleDelete(cat: Category) {
-    if (
-      !window.confirm(
-        `Hapus kategori "${cat.name}"? Transaksi yang sudah ada tetap aman namun akan berlabel "Tanpa kategori".`
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      title: "Hapus Kategori",
+      message: `Hapus kategori "${cat.name}"? Transaksi yang sudah ada tetap aman namun akan berlabel "Tanpa kategori".`,
+      confirmLabel: "Ya, Hapus",
+      cancelLabel: "Batal",
+      variant: "danger",
+    });
+    if (!ok) return;
 
     const supabase = createClient();
     const { error: err } = await supabase
@@ -128,9 +136,10 @@ export default function CategoriesPage() {
       .delete()
       .eq("id", cat.id);
     if (err) {
-      window.alert(err.message);
+      toast(err.message, "error");
       return;
     }
+    toast(`Kategori "${cat.name}" berhasil dihapus`, "success");
     await refreshAll();
   }
 
@@ -272,15 +281,11 @@ export default function CategoriesPage() {
       )}
 
       {/* Create / Edit Modal */}
-      {modalOpen && (
+      <ModalPortal open={modalOpen} onClose={() => setModalOpen(false)}>
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4"
-          onClick={() => setModalOpen(false)}
+          className="animate-panel-in tactile-card max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl p-6 sm:rounded-2xl"
+          onClick={(e) => e.stopPropagation()}
         >
-          <div
-            className="tactile-card max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl p-6 sm:rounded-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
             <div className="mb-5 flex items-center justify-between">
               <h2 className="text-base font-medium text-[var(--color-text-primary)]">
                 {editing ? "Edit Kategori" : "Tambah Kategori"}
@@ -397,8 +402,7 @@ export default function CategoriesPage() {
               </button>
             </form>
           </div>
-        </div>
-      )}
+      </ModalPortal>
     </div>
   );
 }

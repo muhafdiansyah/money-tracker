@@ -5,16 +5,23 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowLeftRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
   Landmark,
   LayoutDashboard,
   LineChart,
   Loader2,
+  Lock,
   LogOut,
   Pencil,
   Plus,
@@ -29,6 +36,11 @@ import {
 } from "@/lib/finance";
 import { TransactionModal } from "@/components/TransactionModal";
 import { ThemeToggle } from "@/components/ThemeProvider";
+import { ModalPortal } from "@/components/ui/ModalPortal";
+import {
+  ConfirmModal,
+  type ConfirmOptions,
+} from "@/components/ui/ConfirmModal";
 import type {
   Account,
   AccountWithBalance,
@@ -49,6 +61,8 @@ interface AppDataContextValue {
   toggleShowBalance: () => void;
   refreshAll: () => Promise<void>;
   openTransactionModal: (tx?: TransactionWithRelations | null) => void;
+  confirm: (options: ConfirmOptions) => Promise<boolean>;
+  toast: (message: string, variant?: "success" | "error" | "info") => void;
 }
 
 const AppDataContext = createContext<AppDataContextValue | null>(null);
@@ -88,9 +102,16 @@ export function AppShell({
     initialMonthlyBudget > 0 ? initialMonthlyBudget : 0
   );
   const [profileOpen, setProfileOpen] = useState(false);
+  const [profileTab, setProfileTab] = useState<"name" | "password">("name");
   const [draftName, setDraftName] = useState(initialUserName || "User");
   const [savingName, setSavingName] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [sendingReset, setSendingReset] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   const [accounts, setAccounts] = useState<AccountWithBalance[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -104,6 +125,43 @@ export function AppShell({
   const [editingTx, setEditingTx] = useState<TransactionWithRelations | null>(
     null
   );
+  const [navigating, setNavigating] = useState(false);
+  const [confirmState, setConfirmState] = useState<ConfirmOptions | null>(null);
+  const confirmResolverRef = useRef<((value: boolean) => void) | null>(null);
+  const [toastState, setToastState] = useState<{
+    message: string;
+    variant: "success" | "error" | "info";
+  } | null>(null);
+
+  useEffect(() => {
+    setNavigating(false);
+  }, [pathname]);
+
+  const toast = useCallback(
+    (message: string, variant: "success" | "error" | "info" = "success") => {
+      setToastState({ message, variant });
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (!toastState) return;
+    const t = window.setTimeout(() => setToastState(null), 3200);
+    return () => window.clearTimeout(t);
+  }, [toastState]);
+
+  const confirm = useCallback((options: ConfirmOptions): Promise<boolean> => {
+    return new Promise((resolve) => {
+      confirmResolverRef.current = resolve;
+      setConfirmState(options);
+    });
+  }, []);
+
+  const handleConfirmResult = useCallback((result: boolean) => {
+    confirmResolverRef.current?.(result);
+    confirmResolverRef.current = null;
+    setConfirmState(null);
+  }, []);
 
   const loadMeta = useCallback(async () => {
     const supabase = createClient();
@@ -190,11 +248,18 @@ export function AppShell({
     []
   );
 
-  const openProfileModal = useCallback(() => {
-    setDraftName(userName);
-    setNameError(null);
-    setProfileOpen(true);
-  }, [userName]);
+  const openProfileModal = useCallback(
+    (tab: "name" | "password" = "name") => {
+      setProfileTab(tab);
+      setDraftName(userName);
+      setNameError(null);
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordError(null);
+      setProfileOpen(true);
+    },
+    [userName]
+  );
 
   async function handleSaveName(e: React.FormEvent) {
     e.preventDefault();
@@ -214,6 +279,7 @@ export function AppShell({
       if (error) throw error;
       setUserName(trimmed);
       setProfileOpen(false);
+      toast("Nama profil berhasil diperbarui", "success");
       router.refresh();
     } catch (err) {
       setNameError(
@@ -221,6 +287,56 @@ export function AppShell({
       );
     } finally {
       setSavingName(false);
+    }
+  }
+
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPasswordError(null);
+    if (newPassword.length < 6) {
+      setPasswordError("Kata sandi baru minimal 6 karakter");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError("Konfirmasi kata sandi tidak cocok");
+      return;
+    }
+
+    setSavingPassword(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+      if (error) throw error;
+      setProfileOpen(false);
+      toast("Kata sandi berhasil diperbarui", "success");
+    } catch (err) {
+      setPasswordError(
+        err instanceof Error ? err.message : "Gagal mengubah kata sandi"
+      );
+    } finally {
+      setSavingPassword(false);
+    }
+  }
+
+  async function handleSendResetLink() {
+    if (!userEmail) return;
+    setSendingReset(true);
+    setPasswordError(null);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.resetPasswordForEmail(userEmail, {
+        redirectTo: `${window.location.origin}/auth/callback?next=/auth/reset-password`,
+      });
+      if (error) throw error;
+      toast("Link ganti kata sandi telah dikirim ke email Anda", "info");
+    } catch (err) {
+      setPasswordError(
+        err instanceof Error ? err.message : "Gagal mengirim link reset"
+      );
+    } finally {
+      setSendingReset(false);
     }
   }
 
@@ -239,9 +355,17 @@ export function AppShell({
         toggleShowBalance,
         refreshAll,
         openTransactionModal,
+        confirm,
+        toast,
       }}
     >
       <div className="tactile-backdrop min-h-dvh text-[var(--color-text-primary)]">
+        {/* Route transition loading bar */}
+        {navigating && (
+          <div className="fixed inset-x-0 top-0 z-[120] h-0.5 overflow-hidden bg-[#3B82F6]/20">
+            <div className="animate-progress-bar h-full w-1/3 bg-[#3B82F6]" />
+          </div>
+        )}
         {/* Desktop Sidebar */}
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-[var(--color-border)] bg-[var(--color-sidebar)] backdrop-blur-xl md:flex">
           <div className="flex h-16 items-center justify-between border-b border-[var(--color-border)] px-5">
@@ -281,7 +405,10 @@ export function AppShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex h-10 items-center justify-between rounded-lg border px-3 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/50 ${
+                  onClick={() => {
+                    if (!active) setNavigating(true);
+                  }}
+                  className={`flex h-10 items-center justify-between rounded-lg border px-3 text-sm transition-colors duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/50 ${
                     active
                       ? "border-[#3B82F6]/40 bg-[#3B82F6]/12 font-medium text-[var(--color-text-primary)]"
                       : "border-transparent font-normal text-[var(--color-text-secondary)] hover:border-[var(--color-border)] hover:bg-[var(--color-nested)] hover:text-[var(--color-text-primary)]"
@@ -325,15 +452,26 @@ export function AppShell({
                   {userEmail}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={openProfileModal}
-                aria-label="Edit nama"
-                title="Edit nama"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6]"
-              >
-                <Pencil className="h-3.5 w-3.5" strokeWidth={1.6} />
-              </button>
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => openProfileModal("name")}
+                  aria-label="Edit nama"
+                  title="Edit nama"
+                  className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6]"
+                >
+                  <Pencil className="h-3.5 w-3.5" strokeWidth={1.6} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openProfileModal("password")}
+                  aria-label="Ganti kata sandi"
+                  title="Ganti kata sandi"
+                  className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6]"
+                >
+                  <KeyRound className="h-3.5 w-3.5" strokeWidth={1.6} />
+                </button>
+              </div>
             </div>
             <form action="/auth/signout" method="post">
               <button
@@ -371,9 +509,9 @@ export function AppShell({
           </div>
         </header>
 
-        {/* Main Content */}
+        {/* Main Content — fluid full width for 1920x1080+ */}
         <main className="pb-24 md:pl-64 md:pb-12">
-          <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+          <div className="w-full max-w-[1920px] px-4 py-6 sm:px-6 lg:px-8 2xl:px-10">
             {children}
           </div>
         </main>
@@ -441,64 +579,224 @@ export function AppShell({
           </div>
         </nav>
 
-        {/* Edit Name Modal */}
-        {profileOpen && (
+        {/* Edit Profil & Ganti Kata Sandi Modal */}
+        <ModalPortal
+          open={profileOpen}
+          onClose={() => setProfileOpen(false)}
+          align="center"
+        >
           <div
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4"
-            onClick={() => setProfileOpen(false)}
+            className="animate-panel-in tactile-card w-full max-w-sm p-6"
+            onClick={(e) => e.stopPropagation()}
           >
-            <div
-              className="tactile-card w-full max-w-sm rounded-t-2xl p-6 sm:rounded-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-base font-medium text-[var(--color-text-primary)]">
-                  Edit Nama Profil
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setProfileOpen(false)}
-                  className="rounded-lg p-1.5 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-nested)] hover:text-[var(--color-text-primary)]"
-                  aria-label="Tutup"
-                >
-                  <X className="h-4 w-4" strokeWidth={1.6} />
-                </button>
-              </div>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-medium text-[var(--color-text-primary)]">
+                Pengaturan Akun
+              </h2>
+              <button
+                type="button"
+                onClick={() => setProfileOpen(false)}
+                className="rounded-lg p-1.5 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-nested)] hover:text-[var(--color-text-primary)]"
+                aria-label="Tutup"
+              >
+                <X className="h-4 w-4" strokeWidth={1.6} />
+              </button>
+            </div>
 
-              {nameError && (
-                <div className="mb-3 rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-3 py-2 text-sm text-[var(--color-expense)]">
-                  {nameError}
-                </div>
-              )}
+            <div className="mb-5 grid grid-cols-2 gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+              <button
+                type="button"
+                onClick={() => setProfileTab("name")}
+                className={`h-8 rounded-md font-semibold transition-colors ${
+                  profileTab === "name"
+                    ? "bg-[#3B82F6]/15 text-[#3B82F6]"
+                    : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                }`}
+              >
+                Nama Profil
+              </button>
+              <button
+                type="button"
+                onClick={() => setProfileTab("password")}
+                className={`h-8 rounded-md font-semibold transition-colors ${
+                  profileTab === "password"
+                    ? "bg-[#3B82F6]/15 text-[#3B82F6]"
+                    : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                }`}
+              >
+                Kata Sandi
+              </button>
+            </div>
 
-              <form onSubmit={handleSaveName} className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="profile-name"
-                    className="tactile-label mb-2 block"
+            {profileTab === "name" ? (
+              <>
+                {nameError && (
+                  <div className="mb-3 rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-3 py-2 text-sm text-[var(--color-expense)]">
+                    {nameError}
+                  </div>
+                )}
+
+                <form onSubmit={handleSaveName} className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="profile-name"
+                      className="tactile-label mb-2 block"
+                    >
+                      Nama
+                    </label>
+                    <input
+                      id="profile-name"
+                      type="text"
+                      required
+                      autoFocus
+                      value={draftName}
+                      onChange={(e) => setDraftName(e.target.value)}
+                      placeholder="Nama Anda"
+                      className="tactile-input h-10 w-full px-3 text-sm"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={savingName}
+                    className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] active:scale-[0.98] disabled:opacity-60"
                   >
-                    Nama
-                  </label>
-                  <input
-                    id="profile-name"
-                    type="text"
-                    required
-                    autoFocus
-                    value={draftName}
-                    onChange={(e) => setDraftName(e.target.value)}
-                    placeholder="Nama Anda"
-                    className="tactile-input h-10 w-full px-3 text-sm"
-                  />
+                    {savingName && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Simpan Nama
+                  </button>
+                </form>
+              </>
+            ) : (
+              <>
+                {passwordError && (
+                  <div className="mb-3 rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-3 py-2 text-sm text-[var(--color-expense)]">
+                    {passwordError}
+                  </div>
+                )}
+
+                <form onSubmit={handleChangePassword} className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="new-pwd"
+                      className="tactile-label mb-2 block"
+                    >
+                      Kata Sandi Baru
+                    </label>
+                    <div className="relative">
+                      <Lock
+                        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]"
+                        strokeWidth={1.6}
+                      />
+                      <input
+                        id="new-pwd"
+                        type={showNewPassword ? "text" : "password"}
+                        required
+                        minLength={6}
+                        autoFocus
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Minimal 6 karakter"
+                        className="tactile-input h-10 w-full pl-9 pr-10 text-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword((prev) => !prev)}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
+                        aria-label="Tampilkan atau sembunyikan kata sandi"
+                      >
+                        {showNewPassword ? (
+                          <EyeOff className="h-4 w-4" strokeWidth={1.6} />
+                        ) : (
+                          <Eye className="h-4 w-4" strokeWidth={1.6} />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="confirm-pwd"
+                      className="tactile-label mb-2 block"
+                    >
+                      Konfirmasi Kata Sandi
+                    </label>
+                    <div className="relative">
+                      <Lock
+                        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]"
+                        strokeWidth={1.6}
+                      />
+                      <input
+                        id="confirm-pwd"
+                        type={showNewPassword ? "text" : "password"}
+                        required
+                        minLength={6}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Ulangi kata sandi baru"
+                        className="tactile-input h-10 w-full pl-9 pr-3 text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={savingPassword}
+                    className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] active:scale-[0.98] disabled:opacity-60"
+                  >
+                    {savingPassword && (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    )}
+                    Simpan Kata Sandi
+                  </button>
+                </form>
+
+                <div className="mt-4 border-t border-[var(--color-border)] pt-3 text-center">
+                  <button
+                    type="button"
+                    onClick={handleSendResetLink}
+                    disabled={sendingReset}
+                    className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--color-text-secondary)] transition-colors hover:text-[#3B82F6] disabled:opacity-60"
+                  >
+                    {sendingReset && (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    )}
+                    Atau kirim link reset ke email
+                  </button>
                 </div>
-                <button
-                  type="submit"
-                  disabled={savingName}
-                  className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] disabled:opacity-60"
-                >
-                  {savingName && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Simpan Nama
-                </button>
-              </form>
+              </>
+            )}
+          </div>
+        </ModalPortal>
+
+        {/* Global Custom Confirm Modal */}
+        <ConfirmModal
+          open={Boolean(confirmState)}
+          title={confirmState?.title ?? ""}
+          message={confirmState?.message ?? ""}
+          confirmLabel={confirmState?.confirmLabel}
+          cancelLabel={confirmState?.cancelLabel}
+          variant={confirmState?.variant}
+          onConfirm={() => handleConfirmResult(true)}
+          onCancel={() => handleConfirmResult(false)}
+        />
+
+        {/* Global Toast Feedback */}
+        {toastState && (
+          <div className="animate-panel-in fixed right-4 top-4 z-[130] max-w-sm">
+            <div
+              className={`flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium shadow-xl backdrop-blur-md ${
+                toastState.variant === "error"
+                  ? "border-[var(--color-expense-border)] bg-[var(--color-card-top)] text-[var(--color-expense)]"
+                  : toastState.variant === "info"
+                    ? "border-[#3B82F6]/35 bg-[var(--color-card-top)] text-[#3B82F6]"
+                    : "border-[var(--color-income-border)] bg-[var(--color-card-top)] text-[var(--color-income)]"
+              }`}
+            >
+              {toastState.variant === "error" ? (
+                <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.7} />
+              ) : (
+                <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.7} />
+              )}
+              <span>{toastState.message}</span>
             </div>
           </div>
         )}

@@ -2,13 +2,13 @@
 
 import { useMemo, useState } from "react";
 import {
-  Eye,
-  EyeOff,
   LineChart,
   TrendingDown,
   TrendingUp,
   Wallet,
 } from "lucide-react";
+import { BalanceToggle } from "@/components/ui/BalanceToggle";
+import { CountUpIDR } from "@/components/ui/CountUpIDR";
 import {
   Area,
   AreaChart,
@@ -118,19 +118,6 @@ export default function TrendsPage() {
             Tren Keuangan
           </h1>
         </div>
-
-        <button
-          type="button"
-          onClick={toggleShowBalance}
-          className="inline-flex h-9 items-center gap-2 self-start rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6] sm:self-auto"
-        >
-          {showBalance ? (
-            <EyeOff className="h-3.5 w-3.5" strokeWidth={1.6} />
-          ) : (
-            <Eye className="h-3.5 w-3.5" strokeWidth={1.6} />
-          )}
-          <span>{showBalance ? "Sembunyikan Saldo" : "Tampilkan Saldo"}</span>
-        </button>
       </div>
 
       {/* Filter Rentang Waktu & Mode Insidental */}
@@ -163,39 +150,70 @@ export default function TrendsPage() {
         </label>
       </div>
 
-      {/* Ringkasan Rata-rata */}
+      {/* Unified Summary Cards — matching Dashboard & Transactions */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="tactile-card p-5">
-          <span className="tactile-label">Rata-rata Pengeluaran / Bulan</span>
-          <p className="tabular-nums mt-2 font-mono text-xl font-semibold text-[var(--color-expense)]">
-            {formatIDR(summary.avgExpense)}
+        <div
+          className="animate-card-in tactile-card min-w-0 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[#3B82F6]/45"
+          style={{ animationDelay: "0ms" }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="tactile-label truncate">Saldo Akhir</span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <BalanceToggle
+                show={showBalance}
+                onToggle={toggleShowBalance}
+                compact
+              />
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#3B82F6]/25 bg-[#3B82F6]/12 text-[#3B82F6]">
+                <Wallet className="h-4 w-4" strokeWidth={1.6} />
+              </span>
+            </div>
+          </div>
+          <p className="tabular-nums mt-4 break-words font-mono text-lg font-semibold leading-tight tracking-tight text-[var(--color-text-primary)] sm:text-xl 2xl:text-2xl">
+            <CountUpIDR value={summary.latestBalance} masked={!showBalance} />
           </p>
-          <p className="mt-1 font-mono text-[11px] text-[var(--color-text-secondary)]">
+          <p className="mt-2 truncate font-mono text-xs text-[var(--color-text-secondary)]">
+            Rentang {monthlyTrends.length} bulan
+          </p>
+        </div>
+
+        <div
+          className="animate-card-in tactile-card min-w-0 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-income-border)]"
+          style={{ animationDelay: "50ms" }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="tactile-label truncate">Rata-rata Pemasukan</span>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--color-income-border)] bg-[var(--color-income-bg)] text-[var(--color-income)]">
+              <TrendingUp className="h-4 w-4" strokeWidth={1.6} />
+            </span>
+          </div>
+          <p className="tabular-nums mt-4 break-words font-mono text-lg font-semibold leading-tight tracking-tight text-[var(--color-income)] sm:text-xl 2xl:text-2xl">
+            <CountUpIDR value={summary.avgIncome} />
+          </p>
+          <p className="mt-2 truncate font-mono text-xs text-[var(--color-text-secondary)]">
+            Total {formatIDR(summary.totalIncome)}
+          </p>
+        </div>
+
+        <div
+          className="animate-card-in tactile-card min-w-0 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-expense-border)]"
+          style={{ animationDelay: "100ms" }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="tactile-label truncate">Rata-rata Pengeluaran</span>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] text-[var(--color-expense)]">
+              <TrendingDown className="h-4 w-4" strokeWidth={1.6} />
+            </span>
+          </div>
+          <p className="tabular-nums mt-4 break-words font-mono text-lg font-semibold leading-tight tracking-tight text-[var(--color-expense)] sm:text-xl 2xl:text-2xl">
+            <CountUpIDR value={summary.avgExpense} />
+          </p>
+          <p className="mt-2 truncate font-mono text-xs text-[var(--color-text-secondary)]">
             {includeIncidental
               ? "Termasuk pengeluaran khusus"
               : summary.totalIncidental > 0
                 ? `Diluar insidental (${formatIDR(summary.totalIncidental)})`
                 : "Hanya pengeluaran rutin"}
-          </p>
-        </div>
-
-        <div className="tactile-card p-5">
-          <span className="tactile-label">Rata-rata Pemasukan / Bulan</span>
-          <p className="tabular-nums mt-2 font-mono text-xl font-semibold text-[var(--color-income)]">
-            {formatIDR(summary.avgIncome)}
-          </p>
-          <p className="mt-1 font-mono text-[11px] text-[var(--color-text-secondary)]">
-            Total {formatIDR(summary.totalIncome)}
-          </p>
-        </div>
-
-        <div className="tactile-card p-5">
-          <span className="tactile-label">Saldo Akhir Periode</span>
-          <p className="tabular-nums mt-2 font-mono text-xl font-semibold text-[#3B82F6]">
-            {showBalance ? formatIDR(summary.latestBalance) : "Rp ••••••"}
-          </p>
-          <p className="mt-1 font-mono text-[11px] text-[var(--color-text-secondary)]">
-            Rentang {monthlyTrends.length} bulan
           </p>
         </div>
       </div>

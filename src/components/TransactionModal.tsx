@@ -12,6 +12,8 @@ import {
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { ModalPortal } from "@/components/ui/ModalPortal";
+import { useAppData } from "@/components/AppShell";
 import {
   formatCurrencyInput,
   formatIDR,
@@ -46,6 +48,7 @@ export function TransactionModal({
   categories,
   editingTransaction,
 }: TransactionModalProps) {
+  const { confirm, toast } = useAppData();
   const activeAccounts = useMemo(
     () =>
       accounts.filter(
@@ -196,7 +199,15 @@ export function TransactionModal({
 
   async function handleDelete() {
     if (!editingTransaction) return;
-    if (!window.confirm("Hapus transaksi ini secara permanen?")) return;
+    const ok = await confirm({
+      title: "Hapus Transaksi",
+      message:
+        "Transaksi ini akan dihapus secara permanen dan saldo sumber dana akan disesuaikan kembali.",
+      confirmLabel: "Ya, Hapus",
+      cancelLabel: "Batal",
+      variant: "danger",
+    });
+    if (!ok) return;
 
     setDeleting(true);
     setError(null);
@@ -209,6 +220,7 @@ export function TransactionModal({
       if (delErr) throw delErr;
       onSaved();
       onClose();
+      toast("Transaksi berhasil dihapus", "success");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Gagal menghapus transaksi";
       setError(msg);
@@ -218,12 +230,9 @@ export function TransactionModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4"
-      onClick={onClose}
-    >
+    <ModalPortal open={open} onClose={onClose}>
       <div
-        className="tactile-card flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl"
+        className="animate-panel-in tactile-card flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -575,6 +584,6 @@ export function TransactionModal({
           </div>
         </form>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

@@ -11,9 +11,14 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useAppData } from "@/components/AppShell";
-import { MonthCategoryFilter } from "@/components/MonthCategoryFilter";
+import {
+  MonthCategoryFilter,
+  type DateFilterMode,
+} from "@/components/MonthCategoryFilter";
+import { CountUpIDR } from "@/components/ui/CountUpIDR";
 import {
   formatDateHeading,
+  formatDateRangeLabel,
   formatIDR,
   formatMonthLabel,
   getCurrentMonthISO,
@@ -30,7 +35,11 @@ export default function TransactionsPage() {
   const { accounts, categories, dataVersion, openTransactionModal } =
     useAppData();
 
+  const initialRange = getMonthDateRange(getCurrentMonthISO());
+  const [dateMode, setDateMode] = useState<DateFilterMode>("MONTH");
   const [month, setMonth] = useState<string>(getCurrentMonthISO());
+  const [startDate, setStartDate] = useState<string>(initialRange.start);
+  const [endDate, setEndDate] = useState<string>(initialRange.end);
   const [categoryId, setCategoryId] = useState<string>("");
   const [typeFilter, setTypeFilter] = useState<"ALL" | TransactionType>("ALL");
   const [incidentalFilter, setIncidentalFilter] = useState<
@@ -52,7 +61,10 @@ export default function TransactionsPage() {
         .order("date", { ascending: false })
         .order("created_at", { ascending: false });
 
-      if (month !== "ALL") {
+      if (dateMode === "RANGE") {
+        if (startDate) query = query.gte("date", startDate);
+        if (endDate) query = query.lte("date", endDate);
+      } else if (month !== "ALL") {
         const { start, end } = getMonthDateRange(month);
         query = query.gte("date", start).lte("date", end);
       }
@@ -76,7 +88,12 @@ export default function TransactionsPage() {
     return () => {
       cancelled = true;
     };
-  }, [month, categoryId, typeFilter, dataVersion]);
+  }, [dateMode, month, startDate, endDate, categoryId, typeFilter, dataVersion]);
+
+  const periodLabel =
+    dateMode === "RANGE"
+      ? formatDateRangeLabel(startDate, endDate)
+      : formatMonthLabel(month);
 
   const accountMap = useMemo(
     () => new Map(accounts.map((a) => [a.id, a])),
@@ -161,7 +178,7 @@ export default function TransactionsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-nested)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--color-text-secondary)]">
-            <span>{formatMonthLabel(month)}</span>
+            <span>{periodLabel}</span>
             <span className="opacity-50">/</span>
             <span className="text-[#3B82F6]">TXN</span>
           </div>
@@ -179,13 +196,19 @@ export default function TransactionsPage() {
         </button>
       </div>
 
-      {/* Filter Bulan & Kategori */}
+      {/* Filter Bulan / Rentang & Kategori */}
       <MonthCategoryFilter
         month={month}
         onMonthChange={setMonth}
         categoryId={categoryId}
         onCategoryChange={setCategoryId}
         categories={categories}
+        dateMode={dateMode}
+        onDateModeChange={setDateMode}
+        startDate={startDate}
+        endDate={endDate}
+        onStartDateChange={setStartDate}
+        onEndDateChange={setEndDate}
       />
 
       {/* Filter Tipe + Search */}
@@ -260,49 +283,56 @@ export default function TransactionsPage() {
         </div>
       </div>
 
-      {/* Ringkasan Periode */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="tactile-card p-4 sm:p-5">
-          <div className="flex items-center justify-between">
+      {/* Unified Summary Cards — matching Dashboard */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div
+          className="animate-card-in tactile-card p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-income-border)] sm:p-6"
+          style={{ animationDelay: "0ms" }}
+        >
+          <div className="flex items-center justify-between gap-2">
             <span className="tactile-label">Pemasukan</span>
-            <TrendingUp
-              className="hidden h-4 w-4 text-[var(--color-income)] sm:block"
-              strokeWidth={1.6}
-            />
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--color-income-border)] bg-[var(--color-income-bg)] text-[var(--color-income)]">
+              <TrendingUp className="h-4 w-4" strokeWidth={1.6} />
+            </span>
           </div>
-          <p className="tabular-nums mt-2 font-mono text-sm font-semibold text-[var(--color-income)] sm:text-xl">
-            +{formatIDR(totals.income)}
+          <p className="tabular-nums mt-4 break-words font-mono text-lg font-semibold leading-tight tracking-tight text-[var(--color-income)] sm:text-xl 2xl:text-2xl">
+            <CountUpIDR value={totals.income} />
           </p>
         </div>
-        <div className="tactile-card p-4 sm:p-5">
-          <div className="flex items-center justify-between">
+
+        <div
+          className="animate-card-in tactile-card p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-expense-border)] sm:p-6"
+          style={{ animationDelay: "50ms" }}
+        >
+          <div className="flex items-center justify-between gap-2">
             <span className="tactile-label">Pengeluaran</span>
-            <TrendingDown
-              className="hidden h-4 w-4 text-[var(--color-expense)] sm:block"
-              strokeWidth={1.6}
-            />
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] text-[var(--color-expense)]">
+              <TrendingDown className="h-4 w-4" strokeWidth={1.6} />
+            </span>
           </div>
-          <p className="tabular-nums mt-2 font-mono text-sm font-semibold text-[var(--color-expense)] sm:text-xl">
-            -{formatIDR(totals.expense)}
+          <p className="tabular-nums mt-4 break-words font-mono text-lg font-semibold leading-tight tracking-tight text-[var(--color-expense)] sm:text-xl 2xl:text-2xl">
+            <CountUpIDR value={totals.expense} />
           </p>
         </div>
-        <div className="tactile-card p-4 sm:p-5">
-          <div className="flex items-center justify-between">
+
+        <div
+          className="animate-card-in tactile-card p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)] sm:p-6"
+          style={{ animationDelay: "100ms" }}
+        >
+          <div className="flex items-center justify-between gap-2">
             <span className="tactile-label">Selisih</span>
-            <Activity
-              className="hidden h-4 w-4 text-[var(--color-text-secondary)] sm:block"
-              strokeWidth={1.6}
-            />
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-primary)]">
+              <Activity className="h-4 w-4" strokeWidth={1.6} />
+            </span>
           </div>
           <p
-            className={`tabular-nums mt-2 font-mono text-sm font-semibold sm:text-xl ${
+            className={`tabular-nums mt-4 break-words font-mono text-lg font-semibold leading-tight tracking-tight sm:text-xl 2xl:text-2xl ${
               totals.net >= 0
                 ? "text-[var(--color-text-primary)]"
                 : "text-[var(--color-expense)]"
             }`}
           >
-            {totals.net > 0 ? "+" : ""}
-            {formatIDR(totals.net)}
+            <CountUpIDR value={totals.net} showPlus />
           </p>
         </div>
       </div>

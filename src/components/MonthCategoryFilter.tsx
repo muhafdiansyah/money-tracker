@@ -2,6 +2,7 @@
 
 import {
   Calendar,
+  CalendarRange,
   ChevronLeft,
   ChevronRight,
   Filter,
@@ -10,9 +11,12 @@ import {
 import {
   formatMonthLabel,
   getCurrentMonthISO,
+  getMonthDateRange,
   shiftMonth,
 } from "@/lib/format";
 import type { Category } from "@/types/database";
+
+export type DateFilterMode = "MONTH" | "RANGE";
 
 interface MonthCategoryFilterProps {
   month: string;
@@ -21,6 +25,12 @@ interface MonthCategoryFilterProps {
   onCategoryChange: (next: string) => void;
   categories: Category[];
   allowAllMonths?: boolean;
+  dateMode?: DateFilterMode;
+  onDateModeChange?: (mode: DateFilterMode) => void;
+  startDate?: string;
+  endDate?: string;
+  onStartDateChange?: (next: string) => void;
+  onEndDateChange?: (next: string) => void;
 }
 
 export function MonthCategoryFilter({
@@ -30,91 +40,169 @@ export function MonthCategoryFilter({
   onCategoryChange,
   categories,
   allowAllMonths = true,
+  dateMode = "MONTH",
+  onDateModeChange,
+  startDate = "",
+  endDate = "",
+  onStartDateChange,
+  onEndDateChange,
 }: MonthCategoryFilterProps) {
   const incomeCategories = categories.filter((c) => c.type === "INCOME");
   const expenseCategories = categories.filter((c) => c.type === "EXPENSE");
   const currentMonth = getCurrentMonthISO();
+  const supportsRange = Boolean(
+    onDateModeChange && onStartDateChange && onEndDateChange
+  );
 
-  const isFiltered = month !== currentMonth || categoryId !== "";
+  const isFiltered =
+    dateMode === "RANGE" || month !== currentMonth || categoryId !== "";
+
+  function switchToRange() {
+    if (!onDateModeChange || !onStartDateChange || !onEndDateChange) return;
+    if (!startDate || !endDate) {
+      const targetMonth = month === "ALL" ? currentMonth : month;
+      const range = getMonthDateRange(targetMonth);
+      onStartDateChange(range.start);
+      onEndDateChange(range.end);
+    }
+    onDateModeChange("RANGE");
+  }
 
   return (
-    <div className="tactile-card flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
-      {/* Filter Bulan */}
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() =>
-            onMonthChange(
-              month === "ALL" ? shiftMonth(currentMonth, -1) : shiftMonth(month, -1)
-            )
-          }
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/50 hover:text-[var(--color-text-primary)]"
-          aria-label="Bulan sebelumnya"
-        >
-          <ChevronLeft className="h-4 w-4" strokeWidth={1.6} />
-        </button>
-
-        <div className="relative flex-1 sm:w-48 sm:flex-none">
-          {month === "ALL" ? (
+    <div className="tactile-card flex flex-col gap-3 p-3 lg:flex-row lg:items-center lg:justify-between">
+      {/* Mode Switcher + Filter Bulan / Rentang */}
+      <div className="flex flex-wrap items-center gap-2">
+        {supportsRange && (
+          <div className="flex shrink-0 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-0.5 font-mono text-[11px]">
             <button
               type="button"
-              onClick={() => onMonthChange(currentMonth)}
-              className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#3B82F6]/40 bg-[#3B82F6]/15 px-3 font-mono text-xs font-semibold text-[#3B82F6]"
+              onClick={() => onDateModeChange?.("MONTH")}
+              className={`flex h-8 items-center gap-1.5 rounded-md px-2.5 font-semibold transition-colors ${
+                dateMode === "MONTH"
+                  ? "bg-[#3B82F6]/15 text-[#3B82F6]"
+                  : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+              }`}
             >
               <Calendar className="h-3.5 w-3.5" strokeWidth={1.6} />
-              Semua bulan
+              Bulan
             </button>
-          ) : (
-            <label className="relative flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 font-mono text-xs font-semibold text-[var(--color-text-primary)] transition-colors hover:border-[#3B82F6]/50">
-              <Calendar
-                className="h-3.5 w-3.5 text-[var(--color-text-muted)]"
-                strokeWidth={1.6}
-              />
-              <span>{formatMonthLabel(month)}</span>
-              <input
-                type="month"
-                value={month}
-                onChange={(e) => {
-                  if (e.target.value) onMonthChange(e.target.value);
-                }}
-                className="absolute inset-0 cursor-pointer opacity-0"
-                aria-label="Pilih bulan"
-              />
-            </label>
-          )}
-        </div>
+            <button
+              type="button"
+              onClick={switchToRange}
+              className={`flex h-8 items-center gap-1.5 rounded-md px-2.5 font-semibold transition-colors ${
+                dateMode === "RANGE"
+                  ? "bg-[#3B82F6]/15 text-[#3B82F6]"
+                  : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+              }`}
+            >
+              <CalendarRange className="h-3.5 w-3.5" strokeWidth={1.6} />
+              Rentang
+            </button>
+          </div>
+        )}
 
-        <button
-          type="button"
-          onClick={() =>
-            onMonthChange(
-              month === "ALL" ? currentMonth : shiftMonth(month, 1)
-            )
-          }
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/50 hover:text-[var(--color-text-primary)]"
-          aria-label="Bulan berikutnya"
-        >
-          <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
-        </button>
+        {dateMode === "RANGE" && supportsRange ? (
+          <div className="flex flex-1 flex-wrap items-center gap-2 sm:flex-none">
+            <input
+              type="date"
+              value={startDate}
+              max={endDate || undefined}
+              onChange={(e) => onStartDateChange?.(e.target.value)}
+              aria-label="Tanggal mulai"
+              className="tactile-input h-9 min-w-[138px] flex-1 px-2.5 font-mono text-xs sm:flex-none"
+            />
+            <span className="font-mono text-xs text-[var(--color-text-muted)]">
+              s/d
+            </span>
+            <input
+              type="date"
+              value={endDate}
+              min={startDate || undefined}
+              onChange={(e) => onEndDateChange?.(e.target.value)}
+              aria-label="Tanggal akhir"
+              className="tactile-input h-9 min-w-[138px] flex-1 px-2.5 font-mono text-xs sm:flex-none"
+            />
+          </div>
+        ) : (
+          <div className="flex flex-1 items-center gap-2 sm:flex-none">
+            <button
+              type="button"
+              onClick={() =>
+                onMonthChange(
+                  month === "ALL"
+                    ? shiftMonth(currentMonth, -1)
+                    : shiftMonth(month, -1)
+                )
+              }
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/50 hover:text-[var(--color-text-primary)]"
+              aria-label="Bulan sebelumnya"
+            >
+              <ChevronLeft className="h-4 w-4" strokeWidth={1.6} />
+            </button>
 
-        {allowAllMonths && (
-          <button
-            type="button"
-            onClick={() =>
-              onMonthChange(month === "ALL" ? currentMonth : "ALL")
-            }
-            className={`h-9 shrink-0 rounded-full border px-3.5 font-mono text-xs font-semibold transition-colors ${
-              month === "ALL"
-                ? "border-[#3B82F6] bg-[#3B82F6] text-white"
-                : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-            }`}
-          >
-            ALL
-          </button>
+            <div className="relative flex-1 sm:w-44 sm:flex-none">
+              {month === "ALL" ? (
+                <button
+                  type="button"
+                  onClick={() => onMonthChange(currentMonth)}
+                  className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#3B82F6]/40 bg-[#3B82F6]/15 px-3 font-mono text-xs font-semibold text-[#3B82F6]"
+                >
+                  <Calendar className="h-3.5 w-3.5" strokeWidth={1.6} />
+                  Semua bulan
+                </button>
+              ) : (
+                <label className="relative flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 font-mono text-xs font-semibold text-[var(--color-text-primary)] transition-colors hover:border-[#3B82F6]/50">
+                  <Calendar
+                    className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)]"
+                    strokeWidth={1.6}
+                  />
+                  <span className="truncate">{formatMonthLabel(month)}</span>
+                  <input
+                    type="month"
+                    value={month}
+                    onChange={(e) => {
+                      if (e.target.value) onMonthChange(e.target.value);
+                    }}
+                    className="absolute inset-0 cursor-pointer opacity-0"
+                    aria-label="Pilih bulan"
+                  />
+                </label>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                onMonthChange(
+                  month === "ALL" ? currentMonth : shiftMonth(month, 1)
+                )
+              }
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/50 hover:text-[var(--color-text-primary)]"
+              aria-label="Bulan berikutnya"
+            >
+              <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
+            </button>
+
+            {allowAllMonths && (
+              <button
+                type="button"
+                onClick={() =>
+                  onMonthChange(month === "ALL" ? currentMonth : "ALL")
+                }
+                className={`h-9 shrink-0 rounded-full border px-3.5 font-mono text-xs font-semibold transition-colors ${
+                  month === "ALL"
+                    ? "border-[#3B82F6] bg-[#3B82F6] text-white"
+                    : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                }`}
+              >
+                Semua
+              </button>
+            )}
+          </div>
         )}
       </div>
 
-      {/* Filter Kategori */}
+      {/* Filter Kategori + Reset */}
       <div className="flex items-center gap-2">
         <div className="relative flex-1 sm:w-56 sm:flex-none">
           <Filter
@@ -153,6 +241,7 @@ export function MonthCategoryFilter({
           <button
             type="button"
             onClick={() => {
+              onDateModeChange?.("MONTH");
               onMonthChange(currentMonth);
               onCategoryChange("");
             }}

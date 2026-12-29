@@ -17,6 +17,7 @@ import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { SetupRequired } from "@/components/SetupRequired";
 import { ThemeToggle } from "@/components/ThemeProvider";
+import { ModalPortal } from "@/components/ui/ModalPortal";
 
 function sanitizeNext(next: string | null): string {
   if (!next || !next.startsWith("/") || next.startsWith("//")) {
@@ -419,6 +420,27 @@ function LoginForm() {
           )}
         </div>
       </div>
+
+      {/* Full-screen Loading Overlay saat autentikasi */}
+      <ModalPortal open={loading} align="center">
+        <div className="animate-panel-in tactile-card flex w-full max-w-xs flex-col items-center gap-3 p-6 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#3B82F6]/30 bg-[#3B82F6]/12 text-[#3B82F6]">
+            <Loader2 className="h-6 w-6 animate-spin" />
+          </div>
+          <div>
+            <p className="text-sm font-medium text-[var(--color-text-primary)]">
+              {mode === "login"
+                ? "Sedang masuk..."
+                : mode === "register"
+                  ? "Membuat akun..."
+                  : "Mengirim link reset..."}
+            </p>
+            <p className="mt-1 font-mono text-xs text-[var(--color-text-secondary)]">
+              Mohon tunggu sebentar
+            </p>
+          </div>
+        </div>
+      </ModalPortal>
     </div>
   );
 }

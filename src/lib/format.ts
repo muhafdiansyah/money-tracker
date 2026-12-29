@@ -118,3 +118,15 @@ export function formatShortDate(dateISO: string): string {
     month: "short",
   }).format(date);
 }
+
+export function formatDateRangeLabel(startISO: string, endISO: string): string {
+  if (!startISO && !endISO) return "Rentang Tanggal";
+  if (startISO && !endISO) return `Mulai ${formatShortDate(startISO)}`;
+  if (!startISO && endISO) return `Hingga ${formatShortDate(endISO)}`;
+  const [sy] = startISO.split("-");
+  const [ey] = endISO.split("-");
+  if (sy === ey) {
+    return `${formatShortDate(startISO)} – ${formatShortDate(endISO)} ${ey}`;
+  }
+  return `${formatShortDate(startISO)} ${sy} – ${formatShortDate(endISO)} ${ey}`;
+}
