@@ -205,7 +205,7 @@ Kembalikan HANYA objek JSON valid dengan format:
         );
       }
 
-      if (res.status !== 404 && res.status !== 400) {
+      if (res.status !== 404 && res.status !== 400 && res.status < 500) {
         break;
       }
     }
