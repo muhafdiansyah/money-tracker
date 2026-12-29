@@ -134,6 +134,26 @@ Pada header halaman **Transaksi (`/transactions`)**, tersedia tombol **Excel** d
 - **Excel (`.xlsx`)**: terdiri dari 2 sheet — **`Ringkasan`** (periode, akun, filter, total pemasukan, pengeluaran, biaya admin, selisih) dan **`Transaksi`** (tabel detail termasuk kolom `Biaya Admin` dan `Total Dampak`).
 - **PDF**: laporan *landscape* A4 siap cetak lengkap dengan header, ringkasan KPI, dan tabel terformat (`jspdf-autotable`).
 
+### G.3. Quick-Add AI Bahasa Natural & Bulk Input (Gemini API Free Tier)
+Di bagian atas modal **Catat Transaksi**, tersedia panel **Quick-Add AI (Teks / Bulk)** yang dapat di-*expand* menjadi `textarea` multi-baris (hingga **4.000 karakter**):
+- **Indikator Status Koneksi:** otomatis mengecek kesiapan API key via `GET /api/parse-transaction` dan menampilkan badge **`● AI Siap`** (hijau) atau **`● API Key Belum Diatur`** (amber).
+- **Mendukung Single & Bulk Input:**
+  - *Single:* `"kopi susu 25rb pakai BCA kemarin"`
+  - *Bulk multi-baris:* mewarisi tanggal & sumber dana dari baris header kelompok, misalnya:
+    ```text
+    26 Des - BNI
+    Kopi 25rb
+    Jajan 10rb
+
+    27 Des - GoPay
+    Baju - 50000
+    ```
+- **Verifikasi 2 Langkah (Aman dari Salah Input):** AI tidak langsung menyimpan ke database. Hasil parsing ditampilkan di kartu **Preview Hasil AI** (tipe, keterangan, nominal, tanggal, kategori/tujuan, biaya admin, insidental):
+  - **1 transaksi:** klik **`Terapkan ke Form`** untuk mengisi otomatis form, lalu periksa & klik **`Simpan Transaksi`**.
+  - **Banyak transaksi (bulk):** pengguna dapat menghapus item yang tidak diinginkan lalu klik **`Verifikasi & Simpan N Transaksi`**.
+- **Error Handling Ramah Pengguna:** menampilkan pesan error berbahasa Indonesia yang jelas jika API key belum diatur, kuota *free tier* tercapai (`429`), atau koneksi gagal — tanpa mengganggu input manual.
+- **Header & Footer Tetap pada Modal:** judul **Catat Transaksi** di atas dan tombol **Simpan Transaksi / Hapus** di bawah tetap menempel (*fixed*) dan tidak ikut ter-scroll saat isi form panjang.
+
 ---
 
 ### H. Sumber Dana Terkelompok (`/accounts`)
@@ -145,6 +165,13 @@ Pada header halaman **Transaksi (`/transactions`)**, tersedia tombol **Excel** d
   4. **Lainnya (`OTH`)** — menggabungkan akun bertipe `Tunai` dan `Lainnya` (seperti uang tunai atau piutang / uang dipinjamkan).
 - Setiap card menampilkan **total saldo kelompok**, jumlah akun, daftar detail per akun (ikon, nama, jumlah transaksi `tx`, saldo per akun, tombol **Edit** & **Arsip/Hapus**), serta tombol cepat **`+ Tambah <Jenis>`** yang langsung membuka modal dengan tipe akun terpilih.
 - **Arsip Aman:** jika akun sudah memiliki riwayat transaksi (`transaction_count > 0`), sistem tidak menghapusnya permanen melainkan menawarkan **Arsipkan** melalui modal konfirmasi kustom; akun terarsip dapat ditampilkan dan diaktifkan kembali kapan saja.
+
+### H.1. Detail Mutasi per Akun (`/accounts/[id]`)
+Klik salah satu baris akun pada halaman **Sumber Dana** untuk membuka halaman mutasi khusus akun tersebut:
+- **Riwayat Lengkap per Akun:** menampilkan transaksi **masuk**, **keluar**, **transfer masuk**, **transfer keluar**, serta **biaya admin** yang memotong akun asal.
+- **Saldo Berjalan:** setiap baris transaksi menampilkan **`Saldo: Rp ...`** tepat setelah transaksi tersebut dieksekusi (dihitung secara kronologis sejak saldo awal akun).
+- **Ringkasan Periode & Filter:** 3 kartu ringkasan (**Saldo Akhir Periode** dengan tombol show/hide saldo, **Total Masuk**, **Total Keluar**) + filter **Bulan**, **Rentang Tanggal**, dan **Kategori**.
+- **Aksi Langsung:** klik baris transaksi untuk membuka modal **Edit / Hapus Transaksi**; sepenuhnya mendukung tema terang/gelap dan sembunyikan saldo.
 
 ---
 
@@ -166,6 +193,9 @@ Pada header halaman **Transaksi (`/transactions`)**, tersedia tombol **Excel** d
 - **Full-Screen Overlay & Responsivitas 1920×1080:**
   - Seluruh modal & overlay dirender via **`ModalPortal` (`createPortal` ke `document.body`)** sehingga backdrop gelap dan blur selalu menutupi 100% layar penuh termasuk sidebar pada monitor lebar (`1920×1080`).
   - Konten utama menggunakan lebar fluid (`w-full max-w-[1920px]`) dan seluruh kartu menggunakan `overflow: hidden` + `min-w-0` + tipografi responsif sehingga angka miliaran maupun pill switcher tidak pernah keluar dari batas card.
+- **Scrollbar Minimalis & Kursor Pointer:**
+  - Scrollbar pada modal, preview AI, dan daftar panjang bergaya tipis (`6px`) transparan yang otomatis mengikuti warna tema light/dark.
+  - Seluruh elemen interaktif (`button`, `a[href]`, `select`, `checkbox`, `input[type="date"]`, dll.) menggunakan `cursor: pointer` secara konsisten (dan `cursor: not-allowed` saat `disabled`).
 
 ---
 
@@ -236,6 +266,7 @@ flowchart TD
 | **Tipografi** | `Inter` & `JetBrains Mono` (`next/font/google`) | Hierarki teks utama dan angka tabular / label metadata |
 | **Visualisasi Data** | [Recharts](https://recharts.org/) | Grafik `BarChart` arus kas & `AreaChart` tren bulanan |
 | **Ikon** | [Lucide React](https://lucide.dev/) | Ikon garis konsisten untuk navigasi, kategori, & aksi |
+| **AI Parsing** | [Google Gemini API](https://aistudio.google.com/apikey) (`gemini-2.5-flash` / `gemini-2.0-flash`) | Quick-Add bahasa natural & *bulk input* transaksi via `/api/parse-transaction` |
 | **Export Data** | [SheetJS (`xlsx`)](https://sheetjs.com/), [jsPDF](https://github.com/parallax/jsPDF), `jspdf-autotable` | Export riwayat transaksi ke Excel (`.xlsx`) & PDF sesuai filter aktif |
 | **Backend & Auth** | [Supabase](https://supabase.com/) (`@supabase/supabase-js`, `@supabase/ssr`) | Autentikasi email/password, PostgreSQL, trigger otomatis, & RLS |
 | **Hosting & CI/CD** | [Vercel](https://vercel.com/) | Deployment production & preview otomatis |
@@ -254,6 +285,8 @@ money-tracker/
 │   │   ├── globals.css            # Token warna light/dark & animasi keyframes
 │   │   ├── layout.tsx             # Root layout, font, & script anti-flash tema
 │   │   ├── login/page.tsx         # Halaman Masuk, Daftar, & Lupa Kata Sandi
+│   │   ├── api/
+│   │   │   └── parse-transaction/route.ts  # Endpoint AI Quick-Add (Gemini API)
 │   │   ├── auth/
 │   │   │   ├── callback/route.ts
 │   │   │   ├── confirm/route.ts
@@ -265,7 +298,9 @@ money-tracker/
 │   │       ├── page.tsx           # Dashboard Ringkasan & Target Anggaran
 │   │       ├── trends/page.tsx    # Analisis Tren Multi-Periode
 │   │       ├── transactions/page.tsx
-│   │       ├── accounts/page.tsx
+│   │       ├── accounts/
+│   │       │   ├── page.tsx
+│   │       │   └── [id]/page.tsx  # Detail mutasi & saldo berjalan per akun
 │   │       └── categories/page.tsx
 │   ├── components/
 │   │   ├── AppShell.tsx           # Sidebar, mobile nav, modal profil, toast & confirm
@@ -321,6 +356,9 @@ Salin `.env.local.example` menjadi `.env.local`, lalu isi dari **Supabase Dashbo
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_ID.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+
+# Opsional: untuk fitur Quick-Add AI Bahasa Natural (Gemini API Free Tier)
+GEMINI_API_KEY=AIzaSy...
 ```
 
 ### 3. Jalankan Aplikasi

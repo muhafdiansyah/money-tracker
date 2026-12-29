@@ -2,18 +2,23 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  AlertCircle,
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
   Calendar,
+  Check,
+  ChevronDown,
   FileText,
   Loader2,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { ModalPortal } from "@/components/ui/ModalPortal";
 import { useAppData } from "@/components/AppShell";
+import type { ParsedTransactionDraft } from "@/app/api/parse-transaction/route";
 import {
   formatCurrencyInput,
   formatIDR,
@@ -74,14 +79,48 @@ export function TransactionModal({
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // AI Quick-Add states (expandable + supports single & bulk)
+  const [aiStatus, setAiStatus] = useState<"checking" | "ready" | "unconfigured">("checking");
+  const [aiExpanded, setAiExpanded] = useState(false);
+  const [aiInput, setAiInput] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiSavingBulk, setAiSavingBulk] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiPreviewItems, setAiPreviewItems] = useState<
+    ParsedTransactionDraft[]
+  >([]);
+
   const filteredCategories = useMemo(
     () => categories.filter((c) => c.type === type),
     [categories, type]
   );
 
   useEffect(() => {
+    if (!open || editingTransaction) return;
+    let cancelled = false;
+    setAiStatus("checking");
+    fetch("/api/parse-transaction")
+      .then((res) => res.json())
+      .then((json: { configured?: boolean }) => {
+        if (!cancelled) {
+          setAiStatus(json.configured ? "ready" : "unconfigured");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setAiStatus("unconfigured");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, editingTransaction]);
+
+  useEffect(() => {
     if (!open) return;
     setError(null);
+    setAiExpanded(false);
+    setAiInput("");
+    setAiError(null);
+    setAiPreviewItems([]);
 
     if (editingTransaction) {
       setType(editingTransaction.type);
@@ -123,6 +162,173 @@ export function TransactionModal({
   }
 
   if (!open) return null;
+
+  async function handleAiParse() {
+    const text = aiInput.trim();
+    if (!text) {
+      setAiError(
+        "Tulis catatan transaksi terlebih dahulu (bisa 1 baris atau banyak baris sekaligus)"
+      );
+      return;
+    }
+
+    setAiLoading(true);
+    setAiError(null);
+    setAiPreviewItems([]);
+
+    try {
+      const res = await fetch("/api/parse-transaction", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text,
+          today: getTodayISO(),
+          accounts: activeAccounts.map((a) => ({
+            id: a.id,
+            name: a.name,
+            type: a.type,
+          })),
+          categories: categories.map((c) => ({
+            id: c.id,
+            name: c.name,
+            type: c.type,
+          })),
+        }),
+      });
+
+      const json = (await res.json()) as {
+        items?: ParsedTransactionDraft[];
+        error?: string;
+      };
+
+      if (!res.ok || !json.items || json.items.length === 0) {
+        setAiError(
+          json.error ??
+            "Gagal menganalisis teks dengan AI. Anda tetap dapat mengisi form secara manual."
+        );
+        return;
+      }
+
+      setAiPreviewItems(json.items);
+    } catch {
+      setAiError(
+        "Tidak dapat terhubung ke layanan AI. Periksa koneksi internet atau isi form secara manual."
+      );
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  function applySingleAiItem(item: ParsedTransactionDraft) {
+    setType(item.type);
+    if (item.amount > 0) setAmount(item.amount);
+    if (item.note) setNote(item.note);
+    if (item.date) setDate(item.date);
+    setAdminFee(item.admin_fee ?? 0);
+    setIsIncidental(item.type === "EXPENSE" ? item.is_incidental : false);
+
+    if (item.account_id) {
+      setAccountId(item.account_id);
+    }
+
+    if (item.type === "TRANSFER") {
+      setCategoryId("");
+      if (item.to_account_id) {
+        setToAccountId(item.to_account_id);
+      }
+    } else if (item.category_id) {
+      setCategoryId(item.category_id);
+    } else {
+      const firstMatch = categories.find((c) => c.type === item.type);
+      setCategoryId(firstMatch?.id ?? "");
+    }
+
+    setAiPreviewItems([]);
+    setAiInput("");
+    setAiExpanded(false);
+    toast("Form diisi otomatis — cek kembali lalu klik Simpan Transaksi", "info");
+  }
+
+  async function handleSaveBulkAiItems() {
+    if (aiPreviewItems.length === 0) return;
+
+    const defaultAccountId = activeAccounts[0]?.id;
+    if (!defaultAccountId) {
+      setAiError("Tambahkan minimal satu sumber dana terlebih dahulu.");
+      return;
+    }
+
+    const invalid = aiPreviewItems.find((item) => item.amount <= 0);
+    if (invalid) {
+      setAiError(
+        `Nominal untuk "${invalid.note || "transaksi"}" masih Rp 0. Hapus atau perbaiki teks terlebih dahulu.`
+      );
+      return;
+    }
+
+    setAiSavingBulk(true);
+    setAiError(null);
+    try {
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        setAiError("Sesi berakhir, silakan masuk kembali");
+        return;
+      }
+
+      const defaultExpCatId =
+        categories.find((c) => c.type === "EXPENSE")?.id ?? null;
+      const defaultIncCatId =
+        categories.find((c) => c.type === "INCOME")?.id ?? null;
+
+      const rows = aiPreviewItems.map((item) => {
+        const resolvedAccId = item.account_id ?? defaultAccountId;
+        const resolvedToAccId =
+          item.type === "TRANSFER"
+            ? item.to_account_id ??
+              activeAccounts.find((a) => a.id !== resolvedAccId)?.id ??
+              null
+            : null;
+        const resolvedCatId =
+          item.type === "TRANSFER"
+            ? null
+            : item.category_id ??
+              (item.type === "INCOME" ? defaultIncCatId : defaultExpCatId);
+
+        return {
+          user_id: user.id,
+          type: item.type,
+          amount: item.amount,
+          date: item.date,
+          category_id: resolvedCatId,
+          account_id: resolvedAccId,
+          to_account_id: resolvedToAccId,
+          note: item.note || "Transaksi",
+          is_incidental: item.type === "EXPENSE" ? item.is_incidental : false,
+          admin_fee: item.type === "INCOME" ? 0 : Math.max(0, item.admin_fee),
+        };
+      });
+
+      const { error: insertErr } = await supabase
+        .from("transactions")
+        .insert(rows);
+      if (insertErr) throw insertErr;
+
+      onSaved();
+      onClose();
+      toast(`${rows.length} transaksi berhasil disimpan sekaligus`, "success");
+    } catch (err) {
+      setAiError(
+        err instanceof Error
+          ? err.message
+          : "Gagal menyimpan transaksi bulk. Coba lagi."
+      );
+    } finally {
+      setAiSavingBulk(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -240,8 +446,8 @@ export function TransactionModal({
         className="animate-panel-in tactile-card flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex h-14 items-center justify-between border-b border-[var(--color-border)] px-6">
+        {/* Header (Fixed) */}
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--color-border)] px-6">
           <h2 className="text-base font-medium text-[var(--color-text-primary)]">
             {editingTransaction ? "Edit Transaksi" : "Catat Transaksi"}
           </h2>
@@ -255,11 +461,243 @@ export function TransactionModal({
           </button>
         </div>
 
-        {/* Body */}
+        {/* Body (Scrollable) */}
         <form
+          id="transaction-modal-form"
           onSubmit={handleSubmit}
           className="flex-1 space-y-5 overflow-y-auto px-6 py-5"
         >
+          {/* AI Quick-Add Bahasa Natural (Expandable untuk Single & Bulk Input) */}
+          {!editingTransaction && (
+            <div className="rounded-xl border border-[#3B82F6]/30 bg-[#3B82F6]/[0.06] transition-colors">
+              <button
+                type="button"
+                onClick={() => setAiExpanded((prev) => !prev)}
+                className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#3B82F6]/15 text-[#3B82F6]">
+                    <Sparkles className="h-4 w-4" strokeWidth={1.8} />
+                  </span>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#3B82F6]">
+                        Quick-Add AI (Teks / Bulk)
+                      </p>
+                      {aiStatus === "ready" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-income-border)] bg-[var(--color-income-bg)] px-2 py-0.5 font-mono text-[9px] font-semibold text-[var(--color-income)]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-income)]" />
+                          AI Siap
+                        </span>
+                      ) : aiStatus === "unconfigured" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/12 px-2 py-0.5 font-mono text-[9px] font-semibold text-amber-500">
+                          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                          API Key Belum Diatur
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-nested)] px-2 py-0.5 font-mono text-[9px] text-[var(--color-text-muted)]">
+                          Mengecek...
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-[var(--color-text-secondary)]">
+                      Tempel 1 kalimat atau catatan harian banyak baris
+                    </p>
+                  </div>
+                </div>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 text-[#3B82F6] transition-transform duration-200 ${
+                    aiExpanded ? "rotate-180" : ""
+                  }`}
+                  strokeWidth={1.8}
+                />
+              </button>
+
+              {aiExpanded && (
+                <div className="animate-panel-in border-t border-[#3B82F6]/20 px-3.5 pb-3.5 pt-3">
+                  <textarea
+                    rows={6}
+                    value={aiInput}
+                    onChange={(e) => {
+                      setAiInput(e.target.value);
+                      if (aiError) setAiError(null);
+                    }}
+                    placeholder={`Contoh input cepat atau bulk:\n\n26 Des - BCA\nKopi susu 25rb\nJajan 10rb\n\n27 Des - GoPay\nBaju - 50000`}
+                    className="tactile-input w-full resize-y px-3 py-2.5 font-mono text-xs leading-relaxed"
+                  />
+
+                  <div className="mt-2.5 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] text-[var(--color-text-muted)]">
+                      Gemini Free Tier · {aiInput.length}/4000
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleAiParse()}
+                      disabled={aiLoading || aiSavingBulk}
+                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#3B82F6] px-4 text-xs font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] active:scale-[0.98] disabled:opacity-60"
+                    >
+                      {aiLoading ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5" strokeWidth={1.8} />
+                      )}
+                      <span>{aiLoading ? "Menganalisis..." : "Isi Otomatis"}</span>
+                    </button>
+                  </div>
+
+                  {aiError && (
+                    <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-3 py-2 text-xs text-[var(--color-expense)]">
+                      <AlertCircle
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                        strokeWidth={1.6}
+                      />
+                      <span>{aiError}</span>
+                    </div>
+                  )}
+
+                  {/* Preview Verifikasi Hasil AI (Single atau Bulk) */}
+                  {aiPreviewItems.length > 0 && (
+                    <div className="animate-panel-in mt-3 rounded-lg border border-[#3B82F6]/35 bg-[var(--color-card-top)] p-3.5">
+                      <div className="mb-2.5 flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-primary)]">
+                          Preview Hasil AI ({aiPreviewItems.length} Transaksi)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setAiPreviewItems([])}
+                          className="font-mono text-[11px] text-[var(--color-text-secondary)] hover:text-[var(--color-expense)]"
+                        >
+                          Tutup
+                        </button>
+                      </div>
+
+                      <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                        {aiPreviewItems.map((item, idx) => {
+                          const accName =
+                            activeAccounts.find((a) => a.id === item.account_id)
+                              ?.name ?? activeAccounts[0]?.name ?? "Default";
+                          const toAccName = activeAccounts.find(
+                            (a) => a.id === item.to_account_id
+                          )?.name;
+                          const catName =
+                            item.type === "TRANSFER"
+                              ? `Transfer → ${toAccName ?? "Tujuan"}`
+                              : categories.find(
+                                  (c) => c.id === item.category_id
+                                )?.name ?? "Default";
+
+                          return (
+                            <div
+                              key={`${item.date}-${item.note}-${idx}`}
+                              className="tactile-nested flex items-start justify-between gap-2 p-2.5 text-xs"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span
+                                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                                      item.type === "INCOME"
+                                        ? "bg-[var(--color-income-bg)] text-[var(--color-income)]"
+                                        : item.type === "TRANSFER"
+                                          ? "bg-[#3B82F6]/15 text-[#3B82F6]"
+                                          : "bg-[var(--color-expense-bg)] text-[var(--color-expense)]"
+                                    }`}
+                                  >
+                                    {item.type === "INCOME"
+                                      ? "Masuk"
+                                      : item.type === "TRANSFER"
+                                        ? "Transfer"
+                                        : "Keluar"}
+                                  </span>
+                                  <span className="truncate font-medium text-[var(--color-text-primary)]">
+                                    {item.note || "(Tanpa keterangan)"}
+                                  </span>
+                                  {item.is_incidental && (
+                                    <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-amber-500">
+                                      Insidental
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="mt-1 truncate font-mono text-[10px] text-[var(--color-text-secondary)]">
+                                  {item.date} · {catName} · {accName}
+                                  {item.admin_fee > 0
+                                    ? ` · Admin ${formatIDR(item.admin_fee)}`
+                                    : ""}
+                                </p>
+                              </div>
+
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <span
+                                  className={`tabular-nums font-mono text-xs font-semibold ${
+                                    item.type === "INCOME"
+                                      ? "text-[var(--color-income)]"
+                                      : item.type === "TRANSFER"
+                                        ? "text-[var(--color-transfer)]"
+                                        : "text-[var(--color-expense)]"
+                                  }`}
+                                >
+                                  {formatIDR(item.amount)}
+                                </span>
+                                {aiPreviewItems.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setAiPreviewItems((prev) =>
+                                        prev.filter((_, i) => i !== idx)
+                                      )
+                                    }
+                                    aria-label="Hapus dari daftar"
+                                    className="rounded p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-expense-bg)] hover:text-[var(--color-expense)]"
+                                  >
+                                    <X className="h-3 w-3" strokeWidth={1.8} />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--color-border)] pt-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setAiPreviewItems([])}
+                          className="h-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                        >
+                          Batal
+                        </button>
+                        {aiPreviewItems.length === 1 ? (
+                          <button
+                            type="button"
+                            onClick={() => applySingleAiItem(aiPreviewItems[0])}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--color-income)] px-3 text-xs font-medium text-white transition-opacity hover:opacity-90 active:scale-[0.98]"
+                          >
+                            <Check className="h-3.5 w-3.5" strokeWidth={2} />
+                            Terapkan ke Form
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => void handleSaveBulkAiItems()}
+                            disabled={aiSavingBulk}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--color-income)] px-3 text-xs font-medium text-white transition-opacity hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
+                          >
+                            {aiSavingBulk ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Check className="h-3.5 w-3.5" strokeWidth={2} />
+                            )}
+                            Verifikasi &amp; Simpan {aiPreviewItems.length}{" "}
+                            Transaksi
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Switcher Tipe Transaksi */}
           <div className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
             <button
@@ -625,33 +1063,35 @@ export function TransactionModal({
             </label>
           )}
 
-          {/* Tombol Aksi */}
-          <div className="flex items-center gap-2 pt-2">
-            {editingTransaction && (
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={deleting || saving}
-                className="flex h-10 items-center justify-center gap-2 rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-4 text-sm font-medium text-[var(--color-expense)] transition-colors hover:opacity-90 disabled:opacity-50"
-              >
-                {deleting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Trash2 className="h-4 w-4" strokeWidth={1.6} />
-                )}
-                Hapus
-              </button>
-            )}
-            <button
-              type="submit"
-              disabled={saving || deleting}
-              className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-colors hover:bg-[#2563EB] disabled:opacity-60"
-            >
-              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              {editingTransaction ? "Simpan Perubahan" : "Simpan Transaksi"}
-            </button>
-          </div>
         </form>
+
+        {/* Footer (Fixed — tidak ikut ter-scroll) */}
+        <div className="safe-pb flex shrink-0 items-center gap-2 border-t border-[var(--color-border)] bg-[var(--color-card-top)] px-6 py-4">
+          {editingTransaction && (
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={deleting || saving}
+              className="flex h-10 items-center justify-center gap-2 rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-4 text-sm font-medium text-[var(--color-expense)] transition-colors hover:opacity-90 active:scale-[0.98] disabled:opacity-50"
+            >
+              {deleting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="h-4 w-4" strokeWidth={1.6} />
+              )}
+              Hapus
+            </button>
+          )}
+          <button
+            type="submit"
+            form="transaction-modal-form"
+            disabled={saving || deleting}
+            className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-colors hover:bg-[#2563EB] active:scale-[0.98] disabled:opacity-60"
+          >
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+            {editingTransaction ? "Simpan Perubahan" : "Simpan Transaksi"}
+          </button>
+        </div>
       </div>
     </ModalPortal>
   );

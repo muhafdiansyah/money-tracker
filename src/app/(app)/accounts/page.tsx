@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Archive,
   ArchiveRestore,
+  ChevronRight,
   Loader2,
   Pencil,
   Plus,
@@ -55,6 +57,7 @@ export default function AccountsPage() {
     showBalance,
     toggleShowBalance,
     refreshAll,
+    startNavigation,
     confirm,
     toast,
   } = useAppData();
@@ -369,31 +372,39 @@ export default function AccountsPage() {
                   group.items.map((acc) => (
                     <div
                       key={acc.id}
-                      className="tactile-nested flex items-center justify-between gap-2 px-3 py-2 transition-colors hover:border-[var(--color-border-strong)]"
+                      className="tactile-nested flex items-center justify-between gap-2 px-3 py-2 transition-colors hover:border-[#3B82F6]/45"
                     >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
-                          style={{
-                            backgroundColor: `${acc.color}1c`,
-                            color: acc.color,
-                          }}
-                        >
-                          <DynamicIcon name={acc.icon} className="h-3.5 w-3.5" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-medium text-[var(--color-text-primary)]">
-                            {acc.name}
-                          </p>
-                          <p className="tabular-nums font-mono text-[10px] text-[var(--color-text-secondary)]">
-                            {acc.transaction_count} tx
-                          </p>
+                      <Link
+                        href={`/accounts/${acc.id}`}
+                        onClick={() => startNavigation(`/accounts/${acc.id}`)}
+                        className="group flex min-w-0 flex-1 items-center justify-between gap-2"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
+                            style={{
+                              backgroundColor: `${acc.color}1c`,
+                              color: acc.color,
+                            }}
+                          >
+                            <DynamicIcon name={acc.icon} className="h-3.5 w-3.5" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="flex items-center gap-1 truncate text-xs font-medium text-[var(--color-text-primary)] transition-colors group-hover:text-[#3B82F6]">
+                              <span className="truncate">{acc.name}</span>
+                              <ChevronRight
+                                className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+                                strokeWidth={1.8}
+                              />
+                            </p>
+                            <p className="tabular-nums font-mono text-[10px] text-[var(--color-text-secondary)]">
+                              {acc.transaction_count} tx · Lihat mutasi
+                            </p>
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="flex shrink-0 items-center gap-2">
                         <span
-                          className={`tabular-nums font-mono text-xs font-semibold ${
+                          className={`tabular-nums shrink-0 font-mono text-xs font-semibold ${
                             acc.current_balance < 0 && showBalance
                               ? "text-[var(--color-expense)]"
                               : "text-[var(--color-text-primary)]"
@@ -403,38 +414,39 @@ export default function AccountsPage() {
                             ? formatIDR(acc.current_balance)
                             : "Rp ••••••"}
                         </span>
-                        <div className="flex items-center">
-                          <button
-                            type="button"
-                            onClick={() => openEdit(acc)}
-                            className="rounded-md p-1 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-card-top)] hover:text-[var(--color-text-primary)]"
-                            aria-label={`Edit ${acc.name}`}
-                          >
-                            <Pencil className="h-3.5 w-3.5" strokeWidth={1.6} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(acc)}
-                            className="rounded-md p-1 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-expense-bg)] hover:text-[var(--color-expense)]"
-                            aria-label={
-                              acc.transaction_count > 0
-                                ? `Arsipkan ${acc.name}`
-                                : `Hapus ${acc.name}`
-                            }
-                          >
-                            {acc.transaction_count > 0 ? (
-                              <Archive
-                                className="h-3.5 w-3.5"
-                                strokeWidth={1.6}
-                              />
-                            ) : (
-                              <Trash2
-                                className="h-3.5 w-3.5"
-                                strokeWidth={1.6}
-                              />
-                            )}
-                          </button>
-                        </div>
+                      </Link>
+
+                      <div className="flex shrink-0 items-center border-l border-[var(--color-border)] pl-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(acc)}
+                          className="rounded-md p-1 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-card-top)] hover:text-[var(--color-text-primary)]"
+                          aria-label={`Edit ${acc.name}`}
+                        >
+                          <Pencil className="h-3.5 w-3.5" strokeWidth={1.6} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(acc)}
+                          className="rounded-md p-1 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-expense-bg)] hover:text-[var(--color-expense)]"
+                          aria-label={
+                            acc.transaction_count > 0
+                              ? `Arsipkan ${acc.name}`
+                              : `Hapus ${acc.name}`
+                          }
+                        >
+                          {acc.transaction_count > 0 ? (
+                            <Archive
+                              className="h-3.5 w-3.5"
+                              strokeWidth={1.6}
+                            />
+                          ) : (
+                            <Trash2
+                              className="h-3.5 w-3.5"
+                              strokeWidth={1.6}
+                            />
+                          )}
+                        </button>
                       </div>
                     </div>
                   ))
