@@ -15,6 +15,7 @@ import {
   Pencil,
   Plus,
   Target,
+  Trash2,
   TrendingDown,
   TrendingUp,
   Wallet,
@@ -23,6 +24,7 @@ import {
 import { ModalPortal } from "@/components/ui/ModalPortal";
 import { CountUpIDR } from "@/components/ui/CountUpIDR";
 import { BalanceToggle } from "@/components/ui/BalanceToggle";
+import { SwipeToDeleteRow } from "@/components/ui/SwipeToDeleteRow";
 import {
   Bar,
   BarChart,
@@ -77,9 +79,39 @@ export default function DashboardPage() {
     showBalance,
     toggleShowBalance,
     openTransactionModal,
+    refreshAll,
+    confirm,
     startNavigation,
     toast,
   } = useAppData();
+
+  async function handleQuickDelete(
+    e: React.MouseEvent,
+    tx: TransactionWithRelations,
+    title: string
+  ) {
+    e.stopPropagation();
+    const ok = await confirm({
+      title: "Hapus Transaksi",
+      message: `Hapus transaksi "${title}" (${formatIDR(tx.amount)})? Saldo sumber dana terkait akan otomatis disesuaikan.`,
+      confirmLabel: "Hapus",
+      cancelLabel: "Batal",
+      variant: "danger",
+    });
+    if (!ok) return;
+
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("transactions")
+      .delete()
+      .eq("id", tx.id);
+    if (error) {
+      toast(error.message || "Gagal menghapus transaksi", "error");
+      return;
+    }
+    toast("Transaksi berhasil dihapus", "success");
+    await refreshAll();
+  }
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
@@ -956,8 +988,13 @@ export default function DashboardPage() {
                   : `${formatShortDate(tx.date)} · ${categoryName} · ${tx.account?.name ?? "Sumber dana"}`;
 
                 return (
-                  <button
+                  <SwipeToDeleteRow
                     key={tx.id}
+                    deleteLabel={`Hapus ${title}`}
+                    onDelete={(e) => handleQuickDelete(e, tx, title)}
+                    className="rounded-xl"
+                  >
+                  <button
                     type="button"
                     onClick={() => openTransactionModal(tx)}
                     className="tactile-nested flex min-h-14 w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:border-[#3B82F6]/35 hover:bg-[var(--color-nested-hover)]"
@@ -1003,19 +1040,42 @@ export default function DashboardPage() {
                       </div>
                     </div>
 
-                    <span
-                      className={`tabular-nums shrink-0 font-mono text-sm font-semibold ${
-                        isIncome
-                          ? "text-[var(--color-income)]"
-                          : isTransfer
-                            ? "text-[var(--color-transfer)]"
-                            : "text-[var(--color-expense)]"
-                      }`}
-                    >
-                      {isIncome ? "+" : isTransfer ? "" : "-"}
-                      {formatIDR(tx.amount)}
-                    </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span
+                        className={`tabular-nums font-mono text-sm font-semibold ${
+                          isIncome
+                            ? "text-[var(--color-income)]"
+                            : isTransfer
+                              ? "text-[var(--color-transfer)]"
+                              : "text-[var(--color-expense)]"
+                        }`}
+                      >
+                        {isIncome ? "+" : isTransfer ? "" : "-"}
+                        {formatIDR(tx.amount)}
+                      </span>
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        onClick={(e) => handleQuickDelete(e, tx, title)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            void handleQuickDelete(
+                              e as unknown as React.MouseEvent,
+                              tx,
+                              title
+                            );
+                          }
+                        }}
+                        className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-transparent text-[var(--color-text-muted)] transition-colors hover:border-[var(--color-expense-border)] hover:bg-[var(--color-expense-bg)] hover:text-[var(--color-expense)] sm:flex"
+                        aria-label={`Hapus ${title}`}
+                        title="Hapus transaksi"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.7} />
+                      </span>
+                    </div>
                   </button>
+                  </SwipeToDeleteRow>
                 );
               })}
             </div>

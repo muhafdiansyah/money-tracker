@@ -294,125 +294,135 @@ export default function CategoriesPage() {
       {/* Create / Edit Modal */}
       <ModalPortal open={modalOpen} onClose={() => setModalOpen(false)}>
         <div
-          className="animate-panel-in tactile-card max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl p-6 sm:rounded-2xl"
+          className="animate-panel-in tactile-card flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl"
           onClick={(e) => e.stopPropagation()}
         >
-            <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-base font-medium text-[var(--color-text-primary)]">
-                {editing ? "Edit Kategori" : "Tambah Kategori"}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1.5 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-nested)] hover:text-[var(--color-text-primary)]"
-                aria-label="Tutup"
-              >
-                <X className="h-4 w-4" strokeWidth={1.6} />
-              </button>
-            </div>
+          {/* Fixed Header */}
+          <div className="flex shrink-0 items-center justify-between border-b border-[var(--color-border)] px-6 py-4">
+            <h2 className="text-base font-medium text-[var(--color-text-primary)]">
+              {editing ? "Edit Kategori" : "Tambah Kategori"}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="rounded-lg p-1.5 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-nested)] hover:text-[var(--color-text-primary)]"
+              aria-label="Tutup"
+            >
+              <X className="h-4 w-4" strokeWidth={1.6} />
+            </button>
+          </div>
 
+          {/* Scrollable Body */}
+          <form
+            id="category-form"
+            onSubmit={handleSubmit}
+            className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5"
+          >
             {error && (
-              <div className="mb-4 rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-3 py-2 text-sm text-[var(--color-expense)]">
+              <div className="rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-3 py-2 text-sm text-[var(--color-expense)]">
                 {error}
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="tactile-label mb-2 block">Jenis</label>
-                <div className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+            <div>
+              <label className="tactile-label mb-2 block">Jenis</label>
+              <div className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setType("EXPENSE")}
+                  className={`flex h-8 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors ${
+                    type === "EXPENSE"
+                      ? "bg-[var(--color-expense-bg)] text-[var(--color-expense)]"
+                      : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                  }`}
+                >
+                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  Pengeluaran
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setType("INCOME")}
+                  className={`flex h-8 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors ${
+                    type === "INCOME"
+                      ? "bg-[var(--color-income-bg)] text-[var(--color-income)]"
+                      : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                  }`}
+                >
+                  <ArrowDownLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  Pemasukan
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="tactile-label mb-2 block">Nama Kategori</label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={
+                  type === "INCOME" ? "Gaji, Dividen" : "Makan, Transport"
+                }
+                className="tactile-input h-10 w-full px-3 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="tactile-label mb-2 block">Ikon</label>
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+                {CATEGORY_ICON_OPTIONS.map((opt) => (
                   <button
+                    key={opt.key}
                     type="button"
-                    onClick={() => setType("EXPENSE")}
-                    className={`flex h-8 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors ${
-                      type === "EXPENSE"
-                        ? "bg-[var(--color-expense-bg)] text-[var(--color-expense)]"
-                        : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                    onClick={() => setIcon(opt.key)}
+                    className={`flex flex-col items-center gap-1 rounded-lg border p-2 text-[11px] transition-colors ${
+                      icon === opt.key
+                        ? "border-[#3B82F6] bg-[#3B82F6]/15 text-[#3B82F6]"
+                        : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                     }`}
                   >
-                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    Pengeluaran
+                    <DynamicIcon name={opt.key} className="h-4 w-4" />
+                    <span className="truncate">{opt.label}</span>
                   </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="tactile-label mb-2 block">Warna Penanda</label>
+              <div className="flex flex-wrap gap-2">
+                {COLOR_SWATCHES.map((swatch) => (
                   <button
+                    key={swatch}
                     type="button"
-                    onClick={() => setType("INCOME")}
-                    className={`flex h-8 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors ${
-                      type === "INCOME"
-                        ? "bg-[var(--color-income-bg)] text-[var(--color-income)]"
-                        : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                    onClick={() => setColor(swatch)}
+                    className={`h-7 w-7 rounded-full transition-opacity ${
+                      color === swatch
+                        ? "ring-2 ring-[var(--color-text-primary)] ring-offset-2 ring-offset-[var(--color-card-top)]"
+                        : "hover:opacity-80"
                     }`}
-                  >
-                    <ArrowDownLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    Pemasukan
-                  </button>
-                </div>
+                    style={{ backgroundColor: swatch }}
+                    aria-label={`Pilih warna ${swatch}`}
+                  />
+                ))}
               </div>
+            </div>
+          </form>
 
-              <div>
-                <label className="tactile-label mb-2 block">Nama Kategori</label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={
-                    type === "INCOME" ? "Gaji, Dividen" : "Makan, Transport"
-                  }
-                  className="tactile-input h-10 w-full px-3 text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="tactile-label mb-2 block">Ikon</label>
-                <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
-                  {CATEGORY_ICON_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      onClick={() => setIcon(opt.key)}
-                      className={`flex flex-col items-center gap-1 rounded-lg border p-2 text-[11px] transition-colors ${
-                        icon === opt.key
-                          ? "border-[#3B82F6] bg-[#3B82F6]/15 text-[#3B82F6]"
-                          : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-                      }`}
-                    >
-                      <DynamicIcon name={opt.key} className="h-4 w-4" />
-                      <span className="truncate">{opt.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="tactile-label mb-2 block">Warna Penanda</label>
-                <div className="flex flex-wrap gap-2">
-                  {COLOR_SWATCHES.map((swatch) => (
-                    <button
-                      key={swatch}
-                      type="button"
-                      onClick={() => setColor(swatch)}
-                      className={`h-7 w-7 rounded-full transition-opacity ${
-                        color === swatch
-                          ? "ring-2 ring-[var(--color-text-primary)] ring-offset-2 ring-offset-[var(--color-card-top)]"
-                          : "hover:opacity-80"
-                      }`}
-                      style={{ backgroundColor: swatch }}
-                      aria-label={`Pilih warna ${swatch}`}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={saving}
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] disabled:opacity-60"
-              >
-                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                {editing ? "Simpan Perubahan" : "Simpan Kategori"}
-              </button>
-            </form>
+          {/* Fixed Footer */}
+          <div className="shrink-0 border-t border-[var(--color-border)] bg-[var(--color-card-top)] px-6 py-4">
+            <button
+              type="submit"
+              form="category-form"
+              disabled={saving}
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] disabled:opacity-60"
+            >
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+              {editing ? "Simpan Perubahan" : "Simpan Kategori"}
+            </button>
           </div>
+        </div>
       </ModalPortal>
     </div>
   );

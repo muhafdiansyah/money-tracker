@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowLeftRight,
   Plus,
+  Trash2,
   TrendingDown,
   TrendingUp,
   Wallet,
@@ -19,6 +20,7 @@ import {
 } from "@/components/MonthCategoryFilter";
 import { BalanceToggle } from "@/components/ui/BalanceToggle";
 import { CountUpIDR } from "@/components/ui/CountUpIDR";
+import { SwipeToDeleteRow } from "@/components/ui/SwipeToDeleteRow";
 import {
   formatDateHeading,
   formatDateRangeLabel,
@@ -64,8 +66,39 @@ export default function AccountDetailPage() {
     showBalance,
     toggleShowBalance,
     openTransactionModal,
+    refreshAll,
+    confirm,
+    toast,
     startNavigation,
   } = useAppData();
+
+  async function handleQuickDelete(
+    e: React.MouseEvent,
+    tx: TransactionWithRelations,
+    title: string
+  ) {
+    e.stopPropagation();
+    const ok = await confirm({
+      title: "Hapus Transaksi",
+      message: `Hapus transaksi "${title}" (${formatIDR(tx.amount)})? Saldo sumber dana terkait akan otomatis disesuaikan.`,
+      confirmLabel: "Hapus",
+      cancelLabel: "Batal",
+      variant: "danger",
+    });
+    if (!ok) return;
+
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("transactions")
+      .delete()
+      .eq("id", tx.id);
+    if (error) {
+      toast(error.message || "Gagal menghapus transaksi", "error");
+      return;
+    }
+    toast("Transaksi berhasil dihapus", "success");
+    await refreshAll();
+  }
 
   const initialRange = getMonthDateRange(getCurrentMonthISO());
   const [dateMode, setDateMode] = useState<DateFilterMode>("MONTH");
@@ -440,8 +473,12 @@ export default function AccountDetailPage() {
                     : categoryName;
 
                   return (
-                    <button
+                    <SwipeToDeleteRow
                       key={tx.id}
+                      deleteLabel={`Hapus ${title}`}
+                      onDelete={(e) => handleQuickDelete(e, tx, title)}
+                    >
+                    <button
                       type="button"
                       onClick={() => openTransactionModal(tx)}
                       className="flex min-h-16 w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-[var(--color-nested-hover)]"
@@ -498,25 +535,48 @@ export default function AccountDetailPage() {
                         </div>
                       </div>
 
-                      <div className="shrink-0 text-right">
-                        <p
-                          className={`tabular-nums font-mono text-sm font-semibold ${
-                            tx.isCredit
-                              ? "text-[var(--color-income)]"
-                              : "text-[var(--color-expense)]"
-                          }`}
+                      <div className="flex shrink-0 items-center gap-2">
+                        <div className="text-right">
+                          <p
+                            className={`tabular-nums font-mono text-sm font-semibold ${
+                              tx.isCredit
+                                ? "text-[var(--color-income)]"
+                                : "text-[var(--color-expense)]"
+                            }`}
+                          >
+                            {tx.isCredit ? "+" : "-"}
+                            {formatIDR(Math.abs(tx.accountDelta))}
+                          </p>
+                          <p className="tabular-nums mt-0.5 font-mono text-[11px] text-[var(--color-text-muted)]">
+                            Saldo:{" "}
+                            {showBalance
+                              ? formatIDR(tx.runningBalance)
+                              : "Rp ••••••"}
+                          </p>
+                        </div>
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => handleQuickDelete(e, tx, title)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              void handleQuickDelete(
+                                e as unknown as React.MouseEvent,
+                                tx,
+                                title
+                              );
+                            }
+                          }}
+                          className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-transparent text-[var(--color-text-muted)] transition-colors hover:border-[var(--color-expense-border)] hover:bg-[var(--color-expense-bg)] hover:text-[var(--color-expense)] sm:flex"
+                          aria-label={`Hapus ${title}`}
+                          title="Hapus transaksi"
                         >
-                          {tx.isCredit ? "+" : "-"}
-                          {formatIDR(Math.abs(tx.accountDelta))}
-                        </p>
-                        <p className="tabular-nums mt-0.5 font-mono text-[11px] text-[var(--color-text-muted)]">
-                          Saldo:{" "}
-                          {showBalance
-                            ? formatIDR(tx.runningBalance)
-                            : "Rp ••••••"}
-                        </p>
+                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.7} />
+                        </span>
                       </div>
                     </button>
+                    </SwipeToDeleteRow>
                   );
                 })}
               </div>

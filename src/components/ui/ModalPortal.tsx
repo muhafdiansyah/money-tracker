@@ -22,10 +22,27 @@ export function ModalPortal({
   align = "bottom-sm-center",
 }: ModalPortalProps) {
   const [mounted, setMounted] = useState(false);
+  const [rendered, setRendered] = useState(open);
+  const [closing, setClosing] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (open) {
+      setRendered(true);
+      setClosing(false);
+      return;
+    }
+    if (!rendered) return;
+    setClosing(true);
+    const t = window.setTimeout(() => {
+      setRendered(false);
+      setClosing(false);
+    }, 200);
+    return () => window.clearTimeout(t);
+  }, [open, rendered]);
 
   useEffect(() => {
     if (!open) return;
@@ -43,7 +60,7 @@ export function ModalPortal({
     };
   }, [open, onClose]);
 
-  if (!open || !mounted) return null;
+  if (!rendered || !mounted) return null;
 
   const alignClass =
     align === "center"
@@ -52,8 +69,11 @@ export function ModalPortal({
 
   return createPortal(
     <div
-      className={`animate-backdrop-in fixed inset-0 z-[100] flex justify-center bg-black/60 backdrop-blur-md ${alignClass}`}
-      onClick={onClose}
+      data-closing={closing ? "true" : "false"}
+      className={`${
+        closing ? "animate-backdrop-out" : "animate-backdrop-in"
+      } fixed inset-0 z-[100] flex justify-center bg-black/60 backdrop-blur-md ${alignClass}`}
+      onClick={closing ? undefined : onClose}
       role="dialog"
       aria-modal="true"
     >

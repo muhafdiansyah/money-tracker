@@ -295,12 +295,43 @@ body {
   }
 }
 
+@keyframes modal-backdrop-out {
+  from {
+    opacity: 1;
+    backdrop-filter: blur(12px);
+  }
+  to {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+  }
+}
+
+@keyframes modal-panel-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+
 .animate-backdrop-in {
-  animation: modal-backdrop-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: modal-backdrop-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-backdrop-out {
+  animation: modal-backdrop-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+  pointer-events: none;
 }
 
 .animate-panel-in {
-  animation: modal-panel-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: modal-panel-in 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+[data-closing="true"] > * {
+  animation: modal-panel-out 200ms cubic-bezier(0.4, 0, 1, 1) both !important;
 }
 
 @keyframes progress-indeterminate {

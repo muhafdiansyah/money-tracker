@@ -159,6 +159,16 @@ export function AppShell({
   );
 
   async function handleSignOut() {
+    const ok = await confirm({
+      title: "Keluar dari Akun",
+      message:
+        "Apakah Anda yakin ingin keluar dari Sakuin? Anda perlu masuk kembali untuk mengakses catatan keuangan Anda.",
+      confirmLabel: "Keluar",
+      cancelLabel: "Batal",
+      variant: "danger",
+    });
+    if (!ok) return;
+
     setLoggingOut(true);
     try {
       const supabase = createClient();
