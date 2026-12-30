@@ -399,19 +399,19 @@ const VALUE_PROPS = [
     key: "quick-add",
     number: "01",
     title: "Pencatatan Fleksibel & Cepat",
-    desc: "Input manual dengan alur yang ringkas, atau cukup ketik transaksi secara alami dan biarkan AI merapikannya.",
+    desc: "Catat transaksi lewat form manual yang ringkas dan intuitif, atau ketik dengan bahasa sehari-hari agar AI otomatis merapikan nominal, kategori, sumber dana, hingga beberapa transaksi sekaligus.",
   },
   {
     key: "clarity",
     number: "02",
     title: "Pahami Alur Pengeluaranmu",
-    desc: "Pisahkan biaya rutin bulanan dari pengeluaran insidental agar evaluasi anggaran tetap akurat.",
+    desc: "Lihat ke mana uangmu mengalir setiap hari lewat ringkasan kategori dan riwayat mutasi yang rapi, jelas, dan mudah dibaca.",
   },
   {
-    key: "control",
+    key: "accounts",
     number: "03",
-    title: "Batas Belanja yang Terjaga",
-    desc: "Tetapkan target pengeluaran bulanan dan terima pengingat lebih awal sebelum melewati batas.",
+    title: "Semua Sumber Dana Terpantau",
+    desc: "Pantau saldo rekening bank, e-wallet, dompet tunai, hingga investasi dalam satu tempat, lengkap dengan catatan transfer antar akun.",
   },
   {
     key: "pattern",
@@ -420,6 +420,409 @@ const VALUE_PROPS = [
     desc: "Amati pergerakan saldo dan kebiasaan belanjamu lintas bulan maupun tahun dalam grafik yang ringkas.",
   },
 ] as const;
+
+interface AiDemoScenario {
+  id: string;
+  label: string;
+  prompt: string;
+  items: {
+    note: string;
+    category: string;
+    account: string;
+    amount: string;
+    type: "INCOME" | "EXPENSE";
+  }[];
+}
+
+const AI_DEMO_SCENARIOS: AiDemoScenario[] = [
+  {
+    id: "bulk",
+    label: "Input Bulk",
+    prompt: "Kopi susu 28rb + makan siang 45rb pakai GoPay",
+    items: [
+      {
+        note: "Kopi susu",
+        category: "Makan & Minum",
+        account: "GoPay",
+        amount: "-Rp 28.000",
+        type: "EXPENSE",
+      },
+      {
+        note: "Makan siang",
+        category: "Makan & Minum",
+        account: "GoPay",
+        amount: "-Rp 45.000",
+        type: "EXPENSE",
+      },
+    ],
+  },
+  {
+    id: "income",
+    label: "Pemasukan",
+    prompt: "Gaji bulan ini 8,5jt masuk rekening BCA",
+    items: [
+      {
+        note: "Gaji bulan ini",
+        category: "Gaji",
+        account: "BCA",
+        amount: "+Rp 8.500.000",
+        type: "INCOME",
+      },
+    ],
+  },
+  {
+    id: "mixed",
+    label: "Multi Akun",
+    prompt: "Bensin 50rb tunai, bayar listrik 320rb BCA",
+    items: [
+      {
+        note: "Bensin",
+        category: "Transportasi",
+        account: "Dompet Tunai",
+        amount: "-Rp 50.000",
+        type: "EXPENSE",
+      },
+      {
+        note: "Bayar listrik",
+        category: "Tagihan & Utilitas",
+        account: "BCA",
+        amount: "-Rp 320.000",
+        type: "EXPENSE",
+      },
+    ],
+  },
+];
+
+/**
+ * Interactive & animated Quick-Add preview (AI + Manual) inside the priority Bento card.
+ */
+function AiQuickAddShowcase() {
+  const [inputMode, setInputMode] = useState<"ai" | "manual">("ai");
+  const [scenarioIdx, setScenarioIdx] = useState(0);
+  const [typedLen, setTypedLen] = useState(0);
+  const [phase, setPhase] = useState<"typing" | "analyzing" | "parsed">("typing");
+
+  const scenario = AI_DEMO_SCENARIOS[scenarioIdx] ?? AI_DEMO_SCENARIOS[0];
+
+  useEffect(() => {
+    if (inputMode !== "ai") return;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced) {
+      setTypedLen(scenario.prompt.length);
+      setPhase("parsed");
+      return;
+    }
+
+    setTypedLen(0);
+    setPhase("typing");
+
+    let cancelled = false;
+    let charIndex = 0;
+    const timers: number[] = [];
+
+    const typeNext = () => {
+      if (cancelled) return;
+      charIndex += 1;
+      setTypedLen(charIndex);
+      if (charIndex < scenario.prompt.length) {
+        const delay = scenario.prompt[charIndex - 1] === " " ? 42 : 30;
+        timers.push(window.setTimeout(typeNext, delay));
+      } else {
+        timers.push(
+          window.setTimeout(() => {
+            if (cancelled) return;
+            setPhase("analyzing");
+            timers.push(
+              window.setTimeout(() => {
+                if (cancelled) return;
+                setPhase("parsed");
+                timers.push(
+                  window.setTimeout(() => {
+                    if (cancelled) return;
+                    setScenarioIdx((prev) => (prev + 1) % AI_DEMO_SCENARIOS.length);
+                  }, 3200),
+                );
+              }, 950),
+            );
+          }, 260),
+        );
+      }
+    };
+
+    timers.push(window.setTimeout(typeNext, 260));
+
+    return () => {
+      cancelled = true;
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [inputMode, scenarioIdx, scenario.prompt]);
+
+  const displayedPrompt = scenario.prompt.slice(0, typedLen);
+
+  return (
+    <div className="relative overflow-hidden rounded-xl border border-[#3B82F6]/25 bg-[var(--color-bg)]/75 p-3.5 backdrop-blur-sm sm:p-4">
+      {/* Mode switcher: Input AI & Input Manual */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-0.5">
+          <button
+            type="button"
+            onClick={() => setInputMode("ai")}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-mono text-[10.5px] font-medium transition-colors ${
+              inputMode === "ai"
+                ? "bg-[#3B82F6] text-white shadow-sm"
+                : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+            }`}
+          >
+            <Sparkles
+              className={`h-3 w-3 ${inputMode === "ai" ? "animate-ai-sparkle" : ""}`}
+              strokeWidth={2}
+            />
+            <span>Input AI</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setInputMode("manual")}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-mono text-[10.5px] font-medium transition-colors ${
+              inputMode === "manual"
+                ? "bg-[var(--color-card-top)] text-[var(--color-text-primary)] shadow-sm"
+                : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+            }`}
+          >
+            <span>Input Manual</span>
+          </button>
+        </div>
+
+        {inputMode === "ai" ? (
+          <div className="flex items-center gap-1">
+            {AI_DEMO_SCENARIOS.map((item, idx) => {
+              const active = idx === scenarioIdx;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setScenarioIdx(idx)}
+                  className={`rounded-md px-2 py-0.5 font-mono text-[10px] transition-colors ${
+                    active
+                      ? "bg-[#3B82F6]/15 font-semibold text-[#3B82F6]"
+                      : "text-[var(--color-text-muted)] hover:bg-[var(--color-nested)] hover:text-[var(--color-text-primary)]"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <span className="font-mono text-[10px] text-[var(--color-text-muted)]">
+            3 langkah ringkas
+          </span>
+        )}
+      </div>
+
+      <div className="h-[186px] sm:h-[176px]">
+      {inputMode === "ai" ? (
+        <div className="flex h-full flex-col">
+          {/* Simulated Natural Language Input Box */}
+          <div className="relative flex h-[56px] shrink-0 items-center overflow-hidden rounded-lg border border-[var(--color-border-strong)]/80 bg-[var(--color-nested)] px-3 sm:h-[46px]">
+            {phase === "analyzing" && (
+              <div
+                aria-hidden="true"
+                className="animate-ai-scan pointer-events-none absolute inset-y-0 left-0 w-2/5 bg-gradient-to-r from-transparent via-[#3B82F6]/22 to-transparent"
+              />
+            )}
+            <div className="relative flex w-full items-center justify-between gap-2">
+              <p className="text-xs font-medium leading-snug text-[var(--color-text-primary)] sm:text-[13px]">
+                <span>{displayedPrompt}</span>
+                {phase === "typing" && (
+                  <span
+                    aria-hidden="true"
+                    className="animate-caret-blink ml-0.5 inline-block h-3.5 w-[1.5px] translate-y-[2px] bg-[#3B82F6]"
+                  />
+                )}
+              </p>
+              <span
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[9.5px] font-medium transition-colors ${
+                  phase === "analyzing"
+                    ? "bg-[#3B82F6]/15 text-[#3B82F6]"
+                    : phase === "parsed"
+                      ? "bg-[var(--color-income-bg)] text-[var(--color-income)]"
+                      : "bg-[var(--color-card-top)] text-[var(--color-text-muted)]"
+                }`}
+              >
+                {phase === "analyzing" ? (
+                  <>
+                    <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                    <span>Memproses</span>
+                  </>
+                ) : phase === "parsed" ? (
+                  <>
+                    <CheckCircle2 className="h-2.5 w-2.5" />
+                    <span>Terbaca</span>
+                  </>
+                ) : (
+                  <span>Ketik bebas</span>
+                )}
+              </span>
+            </div>
+          </div>
+
+          {/* Parsed Structured Transaction Output */}
+          <div className="mt-2.5 h-[120px] shrink-0 overflow-hidden">
+            {phase === "parsed" ? (
+              <div className="space-y-1.5">
+                {scenario.items.map((tx, idx) => (
+                  <div
+                    key={`${scenario.id}-${tx.note}`}
+                    style={{ animationDelay: `${idx * 90}ms` }}
+                    className="animate-field-in flex items-center justify-between gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-card-top)]/90 px-2.5 py-2"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className={`h-2 w-2 shrink-0 rounded-full ${
+                          tx.type === "INCOME"
+                            ? "bg-[var(--color-income)]"
+                            : "bg-[var(--color-expense)]"
+                        }`}
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-medium text-[var(--color-text-primary)]">
+                          {tx.note}
+                        </p>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1 font-mono text-[9.5px] text-[var(--color-text-muted)]">
+                          <span className="rounded bg-[var(--color-nested)] px-1.5 py-0.25 text-[var(--color-text-secondary)]">
+                            {tx.category}
+                          </span>
+                          <span>·</span>
+                          <span>{tx.account}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      className={`shrink-0 font-mono text-xs font-semibold tabular-nums ${
+                        tx.type === "INCOME"
+                          ? "text-[var(--color-income)]"
+                          : "text-[var(--color-expense)]"
+                      }`}
+                    >
+                      {tx.amount}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex h-full flex-col justify-center gap-2.5 rounded-lg border border-dashed border-[var(--color-border)] px-3 py-2">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        phase === "analyzing"
+                          ? "animate-pulse bg-[#3B82F6]"
+                          : "bg-[var(--color-border-strong)]"
+                      }`}
+                    />
+                    <div
+                      className={`h-2.5 w-28 rounded ${
+                        phase === "analyzing"
+                          ? "animate-shimmer"
+                          : "bg-[var(--color-nested)]"
+                      }`}
+                    />
+                  </div>
+                  <div
+                    className={`h-2.5 w-16 rounded ${
+                      phase === "analyzing"
+                        ? "animate-shimmer"
+                        : "bg-[var(--color-nested)]"
+                    }`}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        phase === "analyzing"
+                          ? "animate-pulse bg-[#3B82F6]/70"
+                          : "bg-[var(--color-border-strong)]"
+                      }`}
+                    />
+                    <div
+                      className={`h-2.5 w-20 rounded ${
+                        phase === "analyzing"
+                          ? "animate-shimmer"
+                          : "bg-[var(--color-nested)]"
+                      }`}
+                    />
+                  </div>
+                  <div
+                    className={`h-2.5 w-14 rounded ${
+                      phase === "analyzing"
+                        ? "animate-shimmer"
+                        : "bg-[var(--color-nested)]"
+                    }`}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        /* Compact Manual Input Preview */
+        <div className="animate-field-in flex h-full flex-col justify-between">
+          <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-[var(--color-nested)] p-1 font-mono text-[10px]">
+            <span className="rounded-md bg-[var(--color-expense-bg)] py-1 text-center font-semibold text-[var(--color-expense)]">
+              Pengeluaran
+            </span>
+            <span className="py-1 text-center text-[var(--color-text-muted)]">
+              Pemasukan
+            </span>
+            <span className="py-1 text-center text-[var(--color-text-muted)]">
+              Transfer
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card-top)]/90 px-2.5 py-2">
+              <p className="font-mono text-[9px] uppercase tracking-wider text-[var(--color-text-muted)]">
+                Nominal
+              </p>
+              <p className="mt-0.5 font-mono text-xs font-semibold tabular-nums text-[var(--color-text-primary)]">
+                Rp 45.000
+              </p>
+            </div>
+            <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card-top)]/90 px-2.5 py-2">
+              <p className="font-mono text-[9px] uppercase tracking-wider text-[var(--color-text-muted)]">
+                Kategori
+              </p>
+              <p className="mt-0.5 truncate text-xs font-medium text-[var(--color-text-primary)]">
+                Makan &amp; Minum
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-card-top)]/90 px-2.5 py-2">
+            <div>
+              <p className="font-mono text-[9px] uppercase tracking-wider text-[var(--color-text-muted)]">
+                Sumber Dana
+              </p>
+              <p className="mt-0.5 text-xs font-medium text-[var(--color-text-primary)]">
+                GoPay · Hari ini
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1 rounded-md bg-[#3B82F6] px-2.5 py-1 font-mono text-[10px] font-medium text-white">
+              <CheckCircle2 className="h-3 w-3" />
+              <span>Simpan</span>
+            </span>
+          </div>
+        </div>
+      )}
+      </div>
+    </div>
+  );
+}
 
 function ValuePropIllustration({
   kind,
@@ -604,7 +1007,7 @@ function ValuePropIllustration({
     );
   }
 
-  if (kind === "control") {
+  if (kind === "accounts") {
     return (
       <svg
         viewBox="0 0 88 52"
@@ -612,58 +1015,133 @@ function ValuePropIllustration({
         className="h-12 w-auto text-[var(--color-text-primary)]"
         aria-hidden="true"
       >
-        <path
-          d="M4 30H84"
+        {/* Tiga kartu sumber dana (Bank, E-Wallet, Tunai) */}
+        <rect
+          x="4"
+          y="6"
+          width="34"
+          height="11"
+          rx="3.5"
           stroke="currentColor"
-          strokeOpacity="0.22"
+          strokeOpacity="0.65"
           strokeWidth="1.4"
-          strokeLinecap="round"
         />
         <line
-          x1="4"
-          y1="30"
-          x2="54"
-          y2="30"
-          stroke="currentColor"
-          strokeOpacity="0.75"
-          strokeWidth="2.2"
+          x1="10"
+          y1="11.5"
+          x2="24"
+          y2="11.5"
+          stroke="#3B82F6"
+          strokeWidth="1.6"
           strokeLinecap="round"
-        >
-          <animate
-            attributeName="x2"
-            values="24;58;46;54;24"
-            dur="4.2s"
-            repeatCount="indefinite"
-          />
-        </line>
+        />
+
+        <rect
+          x="4"
+          y="20.5"
+          width="34"
+          height="11"
+          rx="3.5"
+          stroke="currentColor"
+          strokeOpacity="0.5"
+          strokeWidth="1.4"
+        />
+        <line
+          x1="10"
+          y1="26"
+          x2="28"
+          y2="26"
+          stroke="currentColor"
+          strokeOpacity="0.65"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+
+        <rect
+          x="4"
+          y="35"
+          width="34"
+          height="11"
+          rx="3.5"
+          stroke="currentColor"
+          strokeOpacity="0.35"
+          strokeWidth="1.4"
+        />
+        <line
+          x1="10"
+          y1="40.5"
+          x2="20"
+          y2="40.5"
+          stroke="#EAB393"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+
+        {/* Jalur sinkronisasi ke ringkasan saldo */}
         <path
-          d="M16 25V30M32 25V30M48 25V30M64 20V36"
+          d="M38 11.5H50C56 11.5 56 26 64 26H70"
           stroke="currentColor"
           strokeOpacity="0.35"
           strokeWidth="1.3"
           strokeLinecap="round"
         />
-        <circle cx="54" cy="30" r="3.5" fill="#3B82F6">
+        <path
+          d="M38 26H70"
+          stroke="currentColor"
+          strokeOpacity="0.35"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+        />
+        <path
+          d="M38 40.5H50C56 40.5 56 26 64 26H70"
+          stroke="currentColor"
+          strokeOpacity="0.35"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+        />
+
+        {/* Pulse sync dari akun ke pusat saldo */}
+        <circle r="2.1" fill="#3B82F6">
+          <animateMotion
+            dur="2.6s"
+            repeatCount="indefinite"
+            path="M38 11.5H50C56 11.5 56 26 64 26H70"
+          />
           <animate
-            attributeName="cx"
-            values="24;58;46;54;24"
-            dur="4.2s"
+            attributeName="opacity"
+            values="0;1;1;0"
+            keyTimes="0;0.12;0.85;1"
+            dur="2.6s"
             repeatCount="indefinite"
           />
         </circle>
-        <path
-          d="M64 16L64 12"
-          stroke="#EAB393"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        >
+        <circle r="2" fill="#EAB393">
+          <animateMotion
+            dur="3.1s"
+            begin="0.8s"
+            repeatCount="indefinite"
+            path="M38 40.5H50C56 40.5 56 26 64 26H70"
+          />
           <animate
             attributeName="opacity"
-            values="0.35;1;0.35"
-            dur="2.1s"
+            values="0;1;1;0"
+            keyTimes="0;0.12;0.85;1"
+            dur="3.1s"
+            begin="0.8s"
             repeatCount="indefinite"
           />
-        </path>
+        </circle>
+
+        {/* Node saldo terpadu */}
+        <circle cx="77" cy="26" r="7.5" stroke="#3B82F6" strokeWidth="1.5">
+          <animate
+            attributeName="stroke-opacity"
+            values="0.5;1;0.5"
+            dur="2.6s"
+            repeatCount="indefinite"
+          />
+        </circle>
+        <circle cx="77" cy="26" r="2.8" fill="#3B82F6" />
       </svg>
     );
   }
@@ -896,7 +1374,7 @@ function LoginForm() {
       <div className="relative z-10">
         {/* Quiet Sticky Top Navigation */}
         <header className="sticky top-0 z-20 border-b border-[var(--color-border)]/70 bg-[var(--color-bg)]/95 md:bg-[var(--color-bg)]/75 md:backdrop-blur-md">
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
+          <div className="mx-auto flex h-16 w-full items-center justify-between px-5 sm:px-8 lg:max-w-[80%]">
             <SakuinLogo size={30} showWordmark />
             <div className="flex items-center gap-2.5">
               <button
@@ -914,7 +1392,7 @@ function LoginForm() {
         {/* SECTION 1: Hero Landing Page (Title, Caption, CTA, Mouse-Interactive 3D Exploded View) */}
         <section
           id="hero-section"
-          className="mx-auto grid min-h-[calc(100dvh-64px)] max-w-7xl grid-cols-1 items-center gap-10 px-5 py-12 sm:px-8 lg:grid-cols-12 lg:gap-12 lg:py-16"
+          className="mx-auto grid min-h-[calc(100dvh-64px)] w-full grid-cols-1 items-center gap-10 px-5 py-12 sm:px-8 lg:max-w-[80%] lg:grid-cols-12 lg:gap-12 lg:py-16"
         >
           <div className="animate-page-enter space-y-6 lg:col-span-6">
             <h1 className="text-[40px] font-medium leading-[1.08] tracking-tight text-[var(--color-text-primary)] sm:text-[54px]">
@@ -954,7 +1432,6 @@ function LoginForm() {
                   />
                 </svg>
               </span>
-              .
             </h1>
 
             <p className="max-w-lg text-base leading-relaxed text-[var(--color-text-secondary)]">
@@ -990,8 +1467,8 @@ function LoginForm() {
           </div>
         </section>
 
-        {/* SECTION 2: Friendly Value Propositions */}
-        <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8">
+        {/* SECTION 2: Friendly Value Propositions (Bento Grid) */}
+        <section className="mx-auto w-full px-5 py-12 sm:px-8 lg:max-w-[80%]">
           <RevealOnScroll className="mb-8 max-w-xl">
             <h2 className="text-2xl font-medium tracking-tight text-[var(--color-text-primary)] sm:text-3xl">
               Pencatatan terasa lebih ringan
@@ -1002,34 +1479,118 @@ function LoginForm() {
             </p>
           </RevealOnScroll>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {VALUE_PROPS.map((item, idx) => (
-              <RevealOnScroll key={item.key} delay={idx * 100} className="h-full">
-                <div className="tactile-card flex h-full flex-col justify-between p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)]">
-                  <div className="mb-5 flex items-start justify-between gap-3">
-                    <ValuePropIllustration kind={item.key} />
-                    <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
-                      {item.number}
-                    </span>
-                  </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12">
+            {/* 01: Priority Featured Bento Card (AI Quick-Add Highlight) */}
+            <RevealOnScroll
+              delay={0}
+              className="h-full md:col-span-2 lg:col-span-6 lg:row-span-2"
+            >
+              <div className="tactile-card relative flex h-full flex-col justify-between border-[#3B82F6]/40 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_18px_42px_-20px_rgba(59,130,246,0.38)] transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-[#3B82F6]/65 sm:p-6">
+                {/* Subtle primary ambient tint exclusive to priority card */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_55%_at_12%_0%,rgba(59,130,246,0.14),transparent_65%),radial-gradient(ellipse_55%_45%_at_95%_100%,rgba(234,179,147,0.09),transparent_65%)]"
+                />
+
+                <div className="relative z-10 flex h-full flex-col justify-between gap-5">
                   <div>
-                    <h3 className="text-[15px] font-medium text-[var(--color-text-primary)]">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-text-secondary)]">
-                      {item.desc}
+                    <div className="mb-3 flex items-start justify-between gap-3">
+                      <h3 className="text-xl font-medium tracking-tight text-[var(--color-text-primary)] sm:text-2xl">
+                        {VALUE_PROPS[0].title}
+                      </h3>
+                      <span className="shrink-0 font-mono text-[11px] font-semibold text-[#3B82F6]">
+                        {VALUE_PROPS[0].number}
+                      </span>
+                    </div>
+
+                    <p className="max-w-xl text-xs leading-relaxed text-[var(--color-text-secondary)] sm:text-[13px]">
+                      {VALUE_PROPS[0].desc}
                     </p>
                   </div>
+
+                  {/* Interactive AI + Manual Quick-Add Preview */}
+                  <AiQuickAddShowcase />
+
+
                 </div>
-              </RevealOnScroll>
-            ))}
+              </div>
+            </RevealOnScroll>
+
+            {/* 02: Wide Top-Right Bento Card */}
+            <RevealOnScroll
+              delay={90}
+              className="h-full md:col-span-2 lg:col-span-6"
+            >
+              <div className="tactile-card flex h-full flex-col justify-between gap-4 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)] sm:flex-row sm:items-center">
+                <div className="flex-1">
+                  <span className="mb-2 inline-block font-mono text-[11px] text-[var(--color-text-muted)]">
+                    {VALUE_PROPS[1].number}
+                  </span>
+                  <h3 className="text-base font-medium text-[var(--color-text-primary)]">
+                    {VALUE_PROPS[1].title}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-text-secondary)]">
+                    {VALUE_PROPS[1].desc}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center justify-start rounded-xl border border-[var(--color-border)] bg-[var(--color-nested)]/70 px-4 py-3 sm:justify-center">
+                  <ValuePropIllustration kind={VALUE_PROPS[1].key} />
+                </div>
+              </div>
+            </RevealOnScroll>
+
+            {/* 03: Bottom-Right Left Bento Card */}
+            <RevealOnScroll
+              delay={160}
+              className="h-full md:col-span-1 lg:col-span-3"
+            >
+              <div className="tactile-card flex h-full flex-col justify-start gap-4 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)]">
+                <div className="flex items-start justify-between gap-3">
+                  <ValuePropIllustration kind={VALUE_PROPS[2].key} />
+                  <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                    {VALUE_PROPS[2].number}
+                  </span>
+                </div>
+                <div>
+                  <h3 className="text-[15px] font-medium text-[var(--color-text-primary)]">
+                    {VALUE_PROPS[2].title}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-text-secondary)]">
+                    {VALUE_PROPS[2].desc}
+                  </p>
+                </div>
+              </div>
+            </RevealOnScroll>
+
+            {/* 04: Bottom-Right Right Bento Card */}
+            <RevealOnScroll
+              delay={230}
+              className="h-full md:col-span-1 lg:col-span-3"
+            >
+              <div className="tactile-card flex h-full flex-col justify-start gap-4 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)]">
+                <div className="flex items-start justify-between gap-3">
+                  <ValuePropIllustration kind={VALUE_PROPS[3].key} />
+                  <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                    {VALUE_PROPS[3].number}
+                  </span>
+                </div>
+                <div>
+                  <h3 className="text-[15px] font-medium text-[var(--color-text-primary)]">
+                    {VALUE_PROPS[3].title}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-text-secondary)]">
+                    {VALUE_PROPS[3].desc}
+                  </p>
+                </div>
+              </div>
+            </RevealOnScroll>
           </div>
         </section>
 
         {/* SECTION 3: Login / Register Section (Below Landing Page) */}
         <section
           id="auth-section"
-          className="mx-auto flex min-h-[80dvh] max-w-7xl flex-col items-center justify-center px-5 py-16 sm:px-8"
+          className="mx-auto flex min-h-[80dvh] w-full flex-col items-center justify-center px-5 py-16 sm:px-8 lg:max-w-[80%]"
         >
           <RevealOnScroll className="mb-8 text-center">
             <SakuinLogo size={42} className="justify-center" />
