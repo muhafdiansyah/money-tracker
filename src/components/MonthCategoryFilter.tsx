@@ -88,7 +88,7 @@ export function MonthCategoryFilter({
             <button
               type="button"
               onClick={() => onDateModeChange?.("MONTH")}
-              className={`relative z-10 flex h-8 items-center justify-center gap-1.5 rounded-md px-2.5 font-semibold transition-colors duration-200 ${
+              className={`relative z-10 flex h-10 items-center justify-center gap-1.5 rounded-md px-2.5 font-semibold transition-colors duration-200 sm:h-8 ${
                 dateMode === "MONTH"
                   ? "text-[#3B82F6]"
                   : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
@@ -100,7 +100,7 @@ export function MonthCategoryFilter({
             <button
               type="button"
               onClick={switchToRange}
-              className={`relative z-10 flex h-8 items-center justify-center gap-1.5 rounded-md px-2.5 font-semibold transition-colors duration-200 ${
+              className={`relative z-10 flex h-10 items-center justify-center gap-1.5 rounded-md px-2.5 font-semibold transition-colors duration-200 sm:h-8 ${
                 dateMode === "RANGE"
                   ? "text-[#3B82F6]"
                   : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
@@ -123,7 +123,7 @@ export function MonthCategoryFilter({
               max={endDate || undefined}
               onChange={(e) => onStartDateChange?.(e.target.value)}
               aria-label="Tanggal mulai"
-              className="tactile-input h-9 min-w-[138px] flex-1 px-2.5 font-mono text-xs sm:flex-none"
+              className="tactile-input h-10 min-w-[138px] flex-1 px-2.5 font-mono text-xs sm:h-9 sm:flex-none"
             />
             <span className="font-mono text-xs text-[var(--color-text-muted)]">
               s/d
@@ -134,7 +134,7 @@ export function MonthCategoryFilter({
               min={startDate || undefined}
               onChange={(e) => onEndDateChange?.(e.target.value)}
               aria-label="Tanggal akhir"
-              className="tactile-input h-9 min-w-[138px] flex-1 px-2.5 font-mono text-xs sm:flex-none"
+              className="tactile-input h-10 min-w-[138px] flex-1 px-2.5 font-mono text-xs sm:h-9 sm:flex-none"
             />
           </div>
         ) : (
@@ -151,7 +151,7 @@ export function MonthCategoryFilter({
                     : shiftMonth(month, -1)
                 )
               }
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/50 hover:text-[var(--color-text-primary)]"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/50 hover:text-[var(--color-text-primary)] sm:h-9 sm:w-9"
               aria-label="Bulan sebelumnya"
             >
               <ChevronLeft className="h-4 w-4" strokeWidth={1.6} />
@@ -162,13 +162,13 @@ export function MonthCategoryFilter({
                 <button
                   type="button"
                   onClick={() => onMonthChange(currentMonth)}
-                  className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#3B82F6]/40 bg-[#3B82F6]/15 px-3 font-mono text-xs font-semibold text-[#3B82F6]"
+                  className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#3B82F6]/40 bg-[#3B82F6]/15 px-3 font-mono text-xs font-semibold text-[#3B82F6] sm:h-9"
                 >
                   <Calendar className="h-3.5 w-3.5" strokeWidth={1.6} />
                   Semua bulan
                 </button>
               ) : (
-                <label className="relative flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 font-mono text-xs font-semibold text-[var(--color-text-primary)] transition-colors hover:border-[#3B82F6]/50">
+                <label className="relative flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 font-mono text-xs font-semibold text-[var(--color-text-primary)] transition-colors hover:border-[#3B82F6]/50 sm:h-9">
                   <Calendar
                     className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)]"
                     strokeWidth={1.6}
@@ -194,7 +194,7 @@ export function MonthCategoryFilter({
                   month === "ALL" ? currentMonth : shiftMonth(month, 1)
                 )
               }
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/50 hover:text-[var(--color-text-primary)]"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/50 hover:text-[var(--color-text-primary)] sm:h-9 sm:w-9"
               aria-label="Bulan berikutnya"
             >
               <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
@@ -206,7 +206,7 @@ export function MonthCategoryFilter({
                 onClick={() =>
                   onMonthChange(month === "ALL" ? currentMonth : "ALL")
                 }
-                className={`h-9 shrink-0 rounded-full border px-3.5 font-mono text-xs font-semibold transition-colors ${
+                className={`h-10 shrink-0 rounded-full border px-3.5 font-mono text-xs font-semibold transition-colors sm:h-9 ${
                   month === "ALL"
                     ? "border-[#3B82F6] bg-[#3B82F6] text-white"
                     : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
@@ -230,7 +230,7 @@ export function MonthCategoryFilter({
             value={categoryId}
             onChange={(e) => onCategoryChange(e.target.value)}
             aria-label="Filter kategori"
-            className="tactile-input h-9 w-full appearance-none pl-9 pr-8 text-sm"
+            className="tactile-input h-10 w-full appearance-none pl-9 pr-8 text-sm sm:h-9"
           >
             <option value="">Semua kategori</option>
             {expenseCategories.length > 0 && (
@@ -263,7 +263,7 @@ export function MonthCategoryFilter({
               onCategoryChange("");
             }}
             title="Reset filter ke bulan ini"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-expense-border)] hover:text-[var(--color-expense)]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-expense-border)] hover:text-[var(--color-expense)] sm:h-9 sm:w-9"
           >
             <RotateCcw className="h-4 w-4" strokeWidth={1.6} />
           </button>

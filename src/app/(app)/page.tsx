@@ -5,8 +5,10 @@ import Link from "next/link";
 import {
   Activity,
   AlertTriangle,
+  ArrowDownLeft,
   ArrowLeftRight,
   ArrowRight,
+  ArrowUpRight,
   BarChart3,
   Clock,
   Landmark,
@@ -586,7 +588,7 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={openBudgetModal}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-primary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3.5 text-xs font-medium text-[var(--color-text-primary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6] sm:h-8 sm:px-3"
             >
               <Pencil className="h-3.5 w-3.5" strokeWidth={1.6} />
               {monthlyBudget > 0 ? "Edit Target" : "Atur Target"}
@@ -762,24 +764,26 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => setBreakdownType("EXPENSE")}
-                  className={`relative z-10 rounded-md px-2.5 py-1.5 text-center transition-colors duration-200 ${
+                  className={`relative z-10 flex h-10 items-center justify-center gap-1.5 rounded-md px-2.5 text-center transition-colors duration-200 sm:h-8 ${
                     breakdownType === "EXPENSE"
                       ? "font-semibold text-[var(--color-expense)]"
                       : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                   }`}
                 >
-                  Pengeluaran
+                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                  <span>Pengeluaran</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setBreakdownType("INCOME")}
-                  className={`relative z-10 rounded-md px-2.5 py-1.5 text-center transition-colors duration-200 ${
+                  className={`relative z-10 flex h-10 items-center justify-center gap-1.5 rounded-md px-2.5 text-center transition-colors duration-200 sm:h-8 ${
                     breakdownType === "INCOME"
                       ? "font-semibold text-[var(--color-income)]"
                       : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                   }`}
                 >
-                  Pemasukan
+                  <ArrowDownLeft className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                  <span>Pemasukan</span>
                 </button>
               </div>
             )}
@@ -966,7 +970,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => openTransactionModal(null)}
-                className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-xs font-medium text-white transition-colors hover:bg-[#2563EB]"
+                className="mt-3 inline-flex h-11 items-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-xs font-medium text-white transition-colors hover:bg-[#2563EB] sm:h-9"
               >
                 <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
                 Catat Transaksi

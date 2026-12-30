@@ -459,7 +459,7 @@ export default function AccountsPage() {
                 <button
                   type="button"
                   onClick={() => openCreate(group.type)}
-                  className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--color-border)] text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6]"
+                  className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--color-border)] text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6] sm:h-8"
                 >
                   <Plus className="h-3.5 w-3.5" strokeWidth={1.6} />
                   Tambah {group.label}
@@ -503,7 +503,7 @@ export default function AccountsPage() {
                   <button
                     type="button"
                     onClick={() => handleArchiveToggle(acc)}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-card-top)] px-3 text-xs font-medium text-[var(--color-text-primary)] transition-colors hover:border-[#3B82F6]/50"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-card-top)] px-3.5 text-xs font-medium text-[var(--color-text-primary)] transition-colors hover:border-[#3B82F6]/50 sm:h-8 sm:px-3"
                   >
                     <ArchiveRestore className="h-3.5 w-3.5" strokeWidth={1.6} />
                     Aktifkan
@@ -693,7 +693,7 @@ export default function AccountsPage() {
                         ? "Piutang Teman, Tabungan Nikah"
                         : `Nama ${ACCOUNT_TYPE_LABELS[type]} lainnya`
                   }
-                  className="tactile-input h-10 w-full px-3 text-sm"
+                  className="tactile-input h-11 w-full px-3 text-sm sm:h-10"
                 />
               </div>
             )}
@@ -736,7 +736,7 @@ export default function AccountsPage() {
                     setInitialBalance(parseCurrencyInput(e.target.value))
                   }
                   placeholder="0"
-                  className="tactile-input tabular-nums h-10 w-full pl-10 pr-3 font-mono text-sm font-semibold"
+                  className="tactile-input tabular-nums h-11 w-full pl-10 pr-3 font-mono text-sm font-semibold sm:h-10"
                 />
               </div>
             </div>
@@ -750,7 +750,7 @@ export default function AccountsPage() {
                       key={swatch}
                       type="button"
                       onClick={() => setColor(swatch)}
-                      className={`h-7 w-7 rounded-full transition-opacity ${
+                      className={`h-9 w-9 rounded-full transition-opacity sm:h-7 sm:w-7 ${
                         color === swatch
                           ? "ring-2 ring-[var(--color-text-primary)] ring-offset-2 ring-offset-[var(--color-card-top)]"
                           : "hover:opacity-80"
@@ -770,7 +770,7 @@ export default function AccountsPage() {
               type="submit"
               form="account-form"
               disabled={saving}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] disabled:opacity-60"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] disabled:opacity-60 sm:h-10"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               {editing ? "Simpan Perubahan" : "Tambah Sumber Dana"}

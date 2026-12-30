@@ -701,7 +701,7 @@ export function AppShell({
               type="button"
               onClick={handleSignOut}
               disabled={loggingOut}
-              className="flex h-8 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-2.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)] active:scale-[0.98] disabled:opacity-60"
+              className="flex h-10 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)] active:scale-[0.98] disabled:opacity-60"
             >
               {loggingOut ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -788,7 +788,7 @@ export function AppShell({
                 type="button"
                 onClick={() => openTransactionModal(null)}
                 aria-label="Catat transaksi baru"
-                className="-mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-[#3B82F6] text-white ring-4 ring-[var(--color-bg)] shadow-[0_10px_24px_-4px_rgba(59,130,246,0.65)] transition-[background-color,transform] hover:bg-[#2563EB] active:scale-95"
+                className="-mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-[#3B82F6] text-white shadow-[0_10px_24px_-4px_rgba(59,130,246,0.65)] transition-[background-color,transform] hover:bg-[#2563EB] active:scale-95"
               >
                 <Plus className="h-6 w-6" strokeWidth={2.2} />
               </button>
@@ -991,13 +991,13 @@ export function AppShell({
                       value={draftName}
                       onChange={(e) => setDraftName(e.target.value)}
                       placeholder="Nama Anda"
-                      className="tactile-input h-10 w-full px-3 text-sm"
+                      className="tactile-input h-11 w-full px-3 text-sm sm:h-10"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={savingName}
-                    className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] active:scale-[0.98] disabled:opacity-60"
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] active:scale-[0.98] disabled:opacity-60 sm:h-10"
                   >
                     {savingName && <Loader2 className="h-4 w-4 animate-spin" />}
                     Simpan Nama
@@ -1034,7 +1034,7 @@ export function AppShell({
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder="Minimal 6 karakter"
-                        className="tactile-input h-10 w-full pl-9 pr-10 text-sm"
+                        className="tactile-input h-11 w-full pl-9 pr-10 text-sm sm:h-10"
                       />
                       <button
                         type="button"
@@ -1071,7 +1071,7 @@ export function AppShell({
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Ulangi kata sandi baru"
-                        className="tactile-input h-10 w-full pl-9 pr-3 text-sm"
+                        className="tactile-input h-11 w-full pl-9 pr-3 text-sm sm:h-10"
                       />
                     </div>
                   </div>
@@ -1079,7 +1079,7 @@ export function AppShell({
                   <button
                     type="submit"
                     disabled={savingPassword}
-                    className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] active:scale-[0.98] disabled:opacity-60"
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] active:scale-[0.98] disabled:opacity-60 sm:h-10"
                   >
                     {savingPassword && (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -1137,7 +1137,11 @@ export function AppShell({
 
         {/* Global Toast Feedback */}
         {toastState && (
-          <div className="animate-panel-in fixed right-4 top-4 z-[130] max-w-sm">
+          <div
+            role="status"
+            aria-live="polite"
+            className="animate-panel-in fixed left-4 right-4 top-4 z-[130] sm:left-auto sm:right-4 sm:w-full sm:max-w-sm"
+          >
             <div
               className={`flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium shadow-xl backdrop-blur-md ${
                 toastState.variant === "error"

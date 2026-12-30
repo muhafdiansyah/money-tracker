@@ -86,14 +86,14 @@ export function ConfirmModal({
           <button
             type="button"
             onClick={onCancel}
-            className="h-9 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-4 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)] active:scale-[0.98]"
+            className="h-11 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-4 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)] active:scale-[0.98] sm:h-9"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`h-9 rounded-lg px-4 text-sm font-medium transition-[background-color,transform] active:scale-[0.98] ${confirmStyle}`}
+            className={`h-11 rounded-lg px-4 text-sm font-medium transition-[background-color,transform] active:scale-[0.98] sm:h-9 ${confirmStyle}`}
           >
             {confirmLabel}
           </button>

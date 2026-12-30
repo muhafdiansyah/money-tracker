@@ -85,7 +85,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
       aria-label={isDark ? "Ubah ke mode terang" : "Ubah ke mode gelap"}
       title={isDark ? "Mode terang" : "Mode gelap"}
       className={`inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)] ${
-        compact ? "h-8 w-8" : "h-9 px-3 text-xs font-medium"
+        compact ? "h-10 w-10 sm:h-8 sm:w-8" : "h-10 px-3.5 text-xs font-medium sm:h-9 sm:px-3"
       }`}
     >
       {isDark ? (

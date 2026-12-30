@@ -405,6 +405,12 @@ export function TransactionModal({
 
       onSaved();
       onClose();
+      toast(
+        editingTransaction
+          ? "Transaksi berhasil diperbarui"
+          : "Transaksi berhasil ditambahkan",
+        "success"
+      );
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Gagal menyimpan transaksi";
       setError(msg);
@@ -539,7 +545,7 @@ export function TransactionModal({
                       type="button"
                       onClick={() => void handleAiParse()}
                       disabled={aiLoading || aiSavingBulk}
-                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#3B82F6] px-4 text-xs font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] active:scale-[0.98] disabled:opacity-60"
+                      className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#3B82F6] px-4 text-xs font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] active:scale-[0.98] disabled:opacity-60 sm:h-9"
                     >
                       {aiLoading ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -666,7 +672,7 @@ export function TransactionModal({
                         <button
                           type="button"
                           onClick={() => setAiPreviewItems([])}
-                          className="h-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                          className="h-10 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3.5 text-xs font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] sm:h-8 sm:px-3"
                         >
                           Batal
                         </button>
@@ -674,7 +680,7 @@ export function TransactionModal({
                           <button
                             type="button"
                             onClick={() => applySingleAiItem(aiPreviewItems[0])}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--color-income)] px-3 text-xs font-medium text-white transition-opacity hover:opacity-90 active:scale-[0.98]"
+                            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[var(--color-income)] px-3.5 text-xs font-medium text-white transition-opacity hover:opacity-90 active:scale-[0.98] sm:h-8 sm:px-3"
                           >
                             <Check className="h-3.5 w-3.5" strokeWidth={2} />
                             Terapkan ke Form
@@ -684,7 +690,7 @@ export function TransactionModal({
                             type="button"
                             onClick={() => void handleSaveBulkAiItems()}
                             disabled={aiSavingBulk}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--color-income)] px-3 text-xs font-medium text-white transition-opacity hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
+                            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[var(--color-income)] px-3.5 text-xs font-medium text-white transition-opacity hover:opacity-90 active:scale-[0.98] disabled:opacity-60 sm:h-8 sm:px-3"
                           >
                             {aiSavingBulk ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -726,7 +732,7 @@ export function TransactionModal({
             <button
               type="button"
               onClick={() => handleTypeChange("EXPENSE")}
-              className={`relative z-10 flex h-9 items-center justify-center gap-1 rounded-md px-1.5 font-semibold transition-colors duration-200 ${
+              className={`relative z-10 flex h-10 items-center justify-center gap-1 rounded-md px-1.5 font-semibold transition-colors duration-200 sm:h-9 ${
                 type === "EXPENSE"
                   ? "text-[var(--color-expense)]"
                   : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
@@ -738,7 +744,7 @@ export function TransactionModal({
             <button
               type="button"
               onClick={() => handleTypeChange("INCOME")}
-              className={`relative z-10 flex h-9 items-center justify-center gap-1 rounded-md px-1.5 font-semibold transition-colors duration-200 ${
+              className={`relative z-10 flex h-10 items-center justify-center gap-1 rounded-md px-1.5 font-semibold transition-colors duration-200 sm:h-9 ${
                 type === "INCOME"
                   ? "text-[var(--color-income)]"
                   : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
@@ -750,7 +756,7 @@ export function TransactionModal({
             <button
               type="button"
               onClick={() => handleTypeChange("TRANSFER")}
-              className={`relative z-10 flex h-9 items-center justify-center gap-1 rounded-md px-1.5 font-semibold transition-colors duration-200 ${
+              className={`relative z-10 flex h-10 items-center justify-center gap-1 rounded-md px-1.5 font-semibold transition-colors duration-200 sm:h-9 ${
                 type === "TRANSFER"
                   ? "text-[#3B82F6]"
                   : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
@@ -791,7 +797,7 @@ export function TransactionModal({
                   key={preset}
                   type="button"
                   onClick={() => setAmount((prev) => prev + preset)}
-                  className="tabular-nums h-7 rounded-full border border-[var(--color-border)] bg-[var(--color-nested)] px-3 font-mono text-xs text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/50 hover:text-[var(--color-text-primary)]"
+                  className="tabular-nums h-9 rounded-full border border-[var(--color-border)] bg-[var(--color-nested)] px-3.5 font-mono text-xs text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/50 hover:text-[var(--color-text-primary)] sm:h-7 sm:px-3"
                 >
                   +{preset / 1000}rb
                 </button>
@@ -800,7 +806,7 @@ export function TransactionModal({
                 <button
                   type="button"
                   onClick={() => setAmount(0)}
-                  className="h-7 rounded-full border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-3 font-mono text-xs text-[var(--color-expense)] transition-colors"
+                  className="h-9 rounded-full border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-3.5 font-mono text-xs text-[var(--color-expense)] transition-colors sm:h-7 sm:px-3"
                 >
                   Reset
                 </button>
@@ -854,7 +860,7 @@ export function TransactionModal({
                       value={catQuery}
                       onChange={(e) => setCatQuery(e.target.value)}
                       placeholder="Cari kategori..."
-                      className="tactile-input h-7 w-full pl-7 pr-2 text-[11px]"
+                      className="tactile-input h-9 w-full pl-7 pr-2 text-xs sm:h-7 sm:text-[11px]"
                     />
                   </div>
                 )}
@@ -929,7 +935,7 @@ export function TransactionModal({
                     value={accQuery}
                     onChange={(e) => setAccQuery(e.target.value)}
                     placeholder="Cari sumber dana..."
-                    className="tactile-input h-7 w-full pl-7 pr-2 text-[11px]"
+                    className="tactile-input h-9 w-full pl-7 pr-2 text-xs sm:h-7 sm:text-[11px]"
                   />
                 </div>
               )}
@@ -1069,7 +1075,7 @@ export function TransactionModal({
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="tactile-input h-10 w-full pl-9 pr-3 font-mono text-sm"
+                className="tactile-input h-11 w-full pl-9 pr-3 font-mono text-sm sm:h-10"
               />
             </div>
           </div>
@@ -1103,7 +1109,7 @@ export function TransactionModal({
                     setAdminFee(parseCurrencyInput(e.target.value))
                   }
                   placeholder="0 (contoh: 2.500)"
-                  className="tactile-input tabular-nums h-10 w-full pl-10 pr-3 font-mono text-sm font-semibold"
+                  className="tactile-input tabular-nums h-11 w-full pl-10 pr-3 font-mono text-sm font-semibold sm:h-10"
                 />
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -1112,7 +1118,7 @@ export function TransactionModal({
                     key={fee}
                     type="button"
                     onClick={() => setAdminFee(fee)}
-                    className={`tabular-nums h-7 rounded-full border px-2.5 font-mono text-[11px] transition-colors ${
+                    className={`tabular-nums h-9 rounded-full border px-3 font-mono text-xs transition-colors sm:h-7 sm:px-2.5 sm:text-[11px] ${
                       adminFee === fee
                         ? "border-[#3B82F6] bg-[#3B82F6]/15 font-semibold text-[#3B82F6]"
                         : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
@@ -1125,7 +1131,7 @@ export function TransactionModal({
                   <button
                     type="button"
                     onClick={() => setAdminFee(0)}
-                    className="h-7 rounded-full border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-2.5 font-mono text-[11px] text-[var(--color-expense)]"
+                    className="h-9 rounded-full border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-3 font-mono text-xs text-[var(--color-expense)] sm:h-7 sm:px-2.5 sm:text-[11px]"
                   >
                     Hapus
                   </button>
@@ -1169,7 +1175,7 @@ export function TransactionModal({
               type="button"
               onClick={handleDelete}
               disabled={deleting || saving}
-              className="flex h-10 items-center justify-center gap-2 rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-4 text-sm font-medium text-[var(--color-expense)] transition-colors hover:opacity-90 active:scale-[0.98] disabled:opacity-50"
+              className="flex h-11 items-center justify-center gap-2 rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-4 text-sm font-medium text-[var(--color-expense)] transition-colors hover:opacity-90 active:scale-[0.98] disabled:opacity-50 sm:h-10"
             >
               {deleting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -1183,7 +1189,7 @@ export function TransactionModal({
             type="submit"
             form="transaction-modal-form"
             disabled={saving || deleting}
-            className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-colors hover:bg-[#2563EB] active:scale-[0.98] disabled:opacity-60"
+            className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-colors hover:bg-[#2563EB] active:scale-[0.98] disabled:opacity-60 sm:h-10"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             {editingTransaction ? "Simpan Perubahan" : "Simpan Transaksi"}

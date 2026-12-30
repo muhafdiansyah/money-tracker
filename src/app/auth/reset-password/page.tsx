@@ -130,7 +130,7 @@ export default function ResetPasswordPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Minimal 6 karakter"
-                    className="tactile-input h-10 w-full pl-9 pr-10 text-sm"
+                    className="tactile-input h-11 w-full pl-9 pr-10 text-sm sm:h-10"
                   />
                   <button
                     type="button"
@@ -167,7 +167,7 @@ export default function ResetPasswordPage() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Ulangi kata sandi baru"
-                    className="tactile-input h-10 w-full pl-9 pr-3 text-sm"
+                    className="tactile-input h-11 w-full pl-9 pr-3 text-sm sm:h-10"
                   />
                 </div>
               </div>
@@ -175,7 +175,7 @@ export default function ResetPasswordPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-colors hover:bg-[#2563EB] disabled:opacity-60"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-colors hover:bg-[#2563EB] disabled:opacity-60 sm:h-10"
               >
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                 Simpan Kata Sandi Baru

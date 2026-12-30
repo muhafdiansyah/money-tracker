@@ -360,7 +360,7 @@ export default function TransactionsPage() {
                   key={item.value}
                   type="button"
                   onClick={() => handleTypeFilterChange(item.value)}
-                  className={`relative z-10 flex h-8 items-center justify-center gap-1 rounded-md px-2 font-semibold transition-colors duration-200 ${
+                  className={`relative z-10 flex h-10 items-center justify-center gap-1 rounded-md px-2 font-semibold transition-colors duration-200 sm:h-8 ${
                     typeFilter === item.value
                       ? item.value === "EXPENSE"
                         ? "text-[var(--color-expense)]"
@@ -408,7 +408,7 @@ export default function TransactionsPage() {
                     key={item.value}
                     type="button"
                     onClick={() => setIncidentalFilter(item.value)}
-                    className={`relative z-10 flex h-8 items-center justify-center gap-1 rounded-md px-2 font-semibold transition-colors duration-200 ${
+                    className={`relative z-10 flex h-10 items-center justify-center gap-1 rounded-md px-2 font-semibold transition-colors duration-200 sm:h-8 ${
                       incidentalFilter === item.value
                         ? item.value === "INCIDENTAL"
                           ? "text-amber-500"
@@ -502,7 +502,7 @@ export default function TransactionsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari keterangan, kategori..."
-            className="tactile-input h-10 w-full pl-9 pr-3 text-sm"
+            className="tactile-input h-11 w-full pl-9 pr-3 text-sm sm:h-10"
           />
         </div>
 
@@ -510,7 +510,7 @@ export default function TransactionsPage() {
           <button
             type="button"
             onClick={() => handleExport("xlsx")}
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-income-border)] hover:text-[var(--color-income)] active:scale-[0.98]"
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-income-border)] hover:text-[var(--color-income)] active:scale-[0.98] sm:h-10"
             title="Export ke Excel (.xlsx)"
           >
             <FileSpreadsheet className="h-4 w-4" strokeWidth={1.6} />
@@ -520,7 +520,7 @@ export default function TransactionsPage() {
           <button
             type="button"
             onClick={() => handleExport("pdf")}
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-expense-border)] hover:text-[var(--color-expense)] active:scale-[0.98]"
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-expense-border)] hover:text-[var(--color-expense)] active:scale-[0.98] sm:h-10"
             title="Export ke PDF"
           >
             <FileText className="h-4 w-4" strokeWidth={1.6} />

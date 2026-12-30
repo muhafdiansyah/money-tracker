@@ -179,7 +179,7 @@ export default function CategoriesPage() {
         <button
           type="button"
           onClick={() => setActiveTab("EXPENSE")}
-          className={`relative z-10 flex h-9 items-center justify-center gap-2 rounded-md px-4 font-semibold transition-colors duration-200 ${
+          className={`relative z-10 flex h-10 items-center justify-center gap-2 rounded-md px-4 font-semibold transition-colors duration-200 sm:h-9 ${
             activeTab === "EXPENSE"
               ? "text-[var(--color-expense)]"
               : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
@@ -195,7 +195,7 @@ export default function CategoriesPage() {
         <button
           type="button"
           onClick={() => setActiveTab("INCOME")}
-          className={`relative z-10 flex h-9 items-center justify-center gap-2 rounded-md px-4 font-semibold transition-colors duration-200 ${
+          className={`relative z-10 flex h-10 items-center justify-center gap-2 rounded-md px-4 font-semibold transition-colors duration-200 sm:h-9 ${
             activeTab === "INCOME"
               ? "text-[var(--color-income)]"
               : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
@@ -344,7 +344,7 @@ export default function CategoriesPage() {
                 <button
                   type="button"
                   onClick={() => setType("EXPENSE")}
-                  className={`relative z-10 flex h-8 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors duration-200 ${
+                  className={`relative z-10 flex h-10 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors duration-200 sm:h-8 ${
                     type === "EXPENSE"
                       ? "text-[var(--color-expense)]"
                       : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
@@ -356,7 +356,7 @@ export default function CategoriesPage() {
                 <button
                   type="button"
                   onClick={() => setType("INCOME")}
-                  className={`relative z-10 flex h-8 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors duration-200 ${
+                  className={`relative z-10 flex h-10 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors duration-200 sm:h-8 ${
                     type === "INCOME"
                       ? "text-[var(--color-income)]"
                       : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
@@ -378,7 +378,7 @@ export default function CategoriesPage() {
                 placeholder={
                   type === "INCOME" ? "Gaji, Dividen" : "Makan, Transport"
                 }
-                className="tactile-input h-10 w-full px-3 text-sm"
+                className="tactile-input h-11 w-full px-3 text-sm sm:h-10"
               />
             </div>
 
@@ -412,7 +412,7 @@ export default function CategoriesPage() {
                     key={swatch}
                     type="button"
                     onClick={() => setColor(swatch)}
-                    className={`h-7 w-7 rounded-full transition-opacity ${
+                    className={`h-9 w-9 rounded-full transition-opacity sm:h-7 sm:w-7 ${
                       color === swatch
                         ? "ring-2 ring-[var(--color-text-primary)] ring-offset-2 ring-offset-[var(--color-card-top)]"
                         : "hover:opacity-80"
@@ -431,7 +431,7 @@ export default function CategoriesPage() {
               type="submit"
               form="category-form"
               disabled={saving}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] disabled:opacity-60"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-colors hover:bg-[#2563EB] disabled:opacity-60 sm:h-10"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               {editing ? "Simpan Perubahan" : "Simpan Kategori"}

@@ -146,7 +146,7 @@ export default function TrendsPage() {
               key={opt.value}
               type="button"
               onClick={() => handleRangeChange(opt.value)}
-              className={`relative z-10 h-8 rounded-md px-3 font-semibold transition-colors duration-200 ${
+              className={`relative z-10 h-10 rounded-md px-3 font-semibold transition-colors duration-200 sm:h-8 ${
                 range === opt.value
                   ? "bg-[#3B82F6]/15 text-[#3B82F6] sm:bg-transparent"
                   : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
