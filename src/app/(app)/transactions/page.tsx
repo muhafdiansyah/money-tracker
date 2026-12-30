@@ -155,6 +155,21 @@ export default function TransactionsPage() {
     [categories]
   );
 
+  function handleTypeFilterChange(next: "ALL" | TransactionType) {
+    setTypeFilter(next);
+    if (next === "INCOME" || next === "TRANSFER") {
+      setIncidentalFilter("ALL");
+    }
+    if (next === "TRANSFER") {
+      setCategoryId("");
+    } else if (next !== "ALL" && categoryId) {
+      const cat = categoryMap.get(categoryId);
+      if (cat && cat.type !== next) {
+        setCategoryId("");
+      }
+    }
+  }
+
   const transactions = useMemo<TransactionWithRelations[]>(() => {
     const q = search.trim().toLowerCase();
     return rawTransactions
@@ -168,8 +183,12 @@ export default function TransactionsPage() {
         category: tx.category_id ? categoryMap.get(tx.category_id) ?? null : null,
       }))
       .filter((tx) => {
-        if (incidentalFilter === "ROUTINE" && tx.is_incidental) return false;
-        if (incidentalFilter === "INCIDENTAL" && !tx.is_incidental) return false;
+        if (incidentalFilter === "ROUTINE" && tx.type === "EXPENSE" && tx.is_incidental) {
+          return false;
+        }
+        if (incidentalFilter === "INCIDENTAL" && (tx.type !== "EXPENSE" || !tx.is_incidental)) {
+          return false;
+        }
         if (!q) return true;
         const haystack = [
           tx.note,
@@ -186,13 +205,17 @@ export default function TransactionsPage() {
   const totals = useMemo(() => {
     let income = 0;
     let expense = 0;
+    let transferAdminFee = 0;
     for (const tx of transactions) {
       const fee = tx.type === "INCOME" ? 0 : Math.max(0, Number(tx.admin_fee ?? 0));
       if (tx.type === "INCOME") income += tx.amount;
       else if (tx.type === "EXPENSE") expense += tx.amount + fee;
-      else if (tx.type === "TRANSFER") expense += fee;
+      else if (tx.type === "TRANSFER") {
+        expense += fee;
+        transferAdminFee += fee;
+      }
     }
-    return { income, expense, net: income - expense };
+    return { income, expense, transferAdminFee, net: income - expense };
   }, [transactions]);
 
   const filterSummary = useMemo(() => {
@@ -287,7 +310,7 @@ export default function TransactionsPage() {
         </button>
       </div>
 
-      {/* Filter Bulan / Rentang & Kategori */}
+      {/* Filter Bulan / Rentang, Kategori, Tipe & Sifat dalam satu card */}
       <MonthCategoryFilter
         month={month}
         onMonthChange={setMonth}
@@ -300,10 +323,7 @@ export default function TransactionsPage() {
         endDate={endDate}
         onStartDateChange={setStartDate}
         onEndDateChange={setEndDate}
-      />
-
-      {/* Filter Tipe + Search */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      >
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative grid grid-cols-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-0.5 font-mono text-[10.5px]">
             <span
@@ -339,7 +359,7 @@ export default function TransactionsPage() {
                 <button
                   key={item.value}
                   type="button"
-                  onClick={() => setTypeFilter(item.value)}
+                  onClick={() => handleTypeFilterChange(item.value)}
                   className={`relative z-10 flex h-8 items-center justify-center gap-1 rounded-md px-2 font-semibold transition-colors duration-200 ${
                     typeFilter === item.value
                       ? item.value === "EXPENSE"
@@ -357,52 +377,54 @@ export default function TransactionsPage() {
             })}
           </div>
 
-          <div className="relative grid grid-cols-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-0.5 font-mono text-[10.5px]">
-            <span
-              aria-hidden="true"
-              className={`pointer-events-none absolute bottom-0.5 left-0.5 top-0.5 w-[calc(33.333%-1.33px)] rounded-md transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                incidentalFilter === "INCIDENTAL"
-                  ? "bg-amber-500/15"
-                  : "bg-[#3B82F6]/15"
-              }`}
-              style={{
-                transform:
-                  incidentalFilter === "ALL"
-                    ? "translateX(0%)"
-                    : incidentalFilter === "ROUTINE"
-                      ? "translateX(100%)"
-                      : "translateX(200%)",
-              }}
-            />
-            {(
-              [
-                { value: "ALL", label: "Semua Sifat", icon: Layers },
-                { value: "ROUTINE", label: "Rutin", icon: Repeat },
-                { value: "INCIDENTAL", label: "Insidental", icon: Sparkles },
-              ] as const
-            ).map((item) => {
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  onClick={() => setIncidentalFilter(item.value)}
-                  className={`relative z-10 flex h-8 items-center justify-center gap-1 rounded-md px-2 font-semibold transition-colors duration-200 ${
-                    incidentalFilter === item.value
-                      ? item.value === "INCIDENTAL"
-                        ? "text-amber-500"
-                        : "text-[#3B82F6]"
-                      : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-                  }`}
-                >
-                  <Icon className="h-3 w-3 shrink-0" strokeWidth={1.75} />
-                  <span className="truncate">{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          {(typeFilter === "ALL" || typeFilter === "EXPENSE") && (
+            <div className="animate-field-in relative grid grid-cols-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-0.5 font-mono text-[10.5px]">
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute bottom-0.5 left-0.5 top-0.5 w-[calc(33.333%-1.33px)] rounded-md transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  incidentalFilter === "INCIDENTAL"
+                    ? "bg-amber-500/15"
+                    : "bg-[#3B82F6]/15"
+                }`}
+                style={{
+                  transform:
+                    incidentalFilter === "ALL"
+                      ? "translateX(0%)"
+                      : incidentalFilter === "ROUTINE"
+                        ? "translateX(100%)"
+                        : "translateX(200%)",
+                }}
+              />
+              {(
+                [
+                  { value: "ALL", label: "Semua Sifat", icon: Layers },
+                  { value: "ROUTINE", label: "Rutin", icon: Repeat },
+                  { value: "INCIDENTAL", label: "Insidental", icon: Sparkles },
+                ] as const
+              ).map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    onClick={() => setIncidentalFilter(item.value)}
+                    className={`relative z-10 flex h-8 items-center justify-center gap-1 rounded-md px-2 font-semibold transition-colors duration-200 ${
+                      incidentalFilter === item.value
+                        ? item.value === "INCIDENTAL"
+                          ? "text-amber-500"
+                          : "text-[#3B82F6]"
+                        : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                    }`}
+                  >
+                    <Icon className="h-3 w-3 shrink-0" strokeWidth={1.75} />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
-      </div>
+      </MonthCategoryFilter>
 
       {/* Konten Ringkasan + Daftar Transaksi (muat ulang animasi saat ganti pills/filter) */}
       <div
@@ -439,6 +461,11 @@ export default function TransactionsPage() {
           <p className="tabular-nums mt-2 break-words font-mono text-base font-semibold leading-tight tracking-tight text-[var(--color-expense)] sm:text-lg">
             <CountUpIDR value={totals.expense} />
           </p>
+          {totals.transferAdminFee > 0 && (
+            <p className="mt-1 truncate font-mono text-[10px] text-[var(--color-text-muted)]">
+              Termasuk {formatIDR(totals.transferAdminFee)} admin transfer
+            </p>
+          )}
         </div>
 
         <div

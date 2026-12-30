@@ -31,6 +31,7 @@ interface MonthCategoryFilterProps {
   endDate?: string;
   onStartDateChange?: (next: string) => void;
   onEndDateChange?: (next: string) => void;
+  children?: React.ReactNode;
 }
 
 export function MonthCategoryFilter({
@@ -46,6 +47,7 @@ export function MonthCategoryFilter({
   endDate = "",
   onStartDateChange,
   onEndDateChange,
+  children,
 }: MonthCategoryFilterProps) {
   const incomeCategories = categories.filter((c) => c.type === "INCOME");
   const expenseCategories = categories.filter((c) => c.type === "EXPENSE");
@@ -69,7 +71,8 @@ export function MonthCategoryFilter({
   }
 
   return (
-    <div className="tactile-card flex flex-col gap-3 p-3 lg:flex-row lg:items-center lg:justify-between">
+    <div className="tactile-card space-y-3 p-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       {/* Mode Switcher + Filter Bulan / Rentang */}
       <div className="flex flex-wrap items-center gap-2">
         {supportsRange && (
@@ -266,6 +269,13 @@ export function MonthCategoryFilter({
           </button>
         )}
       </div>
+      </div>
+
+      {children && (
+        <div className="border-t border-[var(--color-border)] pt-3">
+          {children}
+        </div>
+      )}
     </div>
   );
 }

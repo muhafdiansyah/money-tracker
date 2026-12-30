@@ -142,85 +142,136 @@ Kembalikan HANYA objek JSON valid dengan format:
     let lastErrorDetail = "";
     let rawText: string | null = null;
 
-    for (const model of GEMINI_MODELS) {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [
+    const requestBody = JSON.stringify({
+      contents: [
+        {
+          role: "user",
+          parts: [
             {
-              role: "user",
-              parts: [
-                {
-                  text: `${systemPrompt}\n\nCatatan pengguna:\n"""\n${text}\n"""`,
-                },
-              ],
+              text: `${systemPrompt}\n\nCatatan pengguna:\n"""\n${text}\n"""`,
             },
           ],
-          generationConfig: {
-            temperature: 0.1,
-            responseMimeType: "application/json",
-          },
-        }),
-      });
+        },
+      ],
+      generationConfig: {
+        temperature: 0.1,
+        responseMimeType: "application/json",
+      },
+    });
 
-      lastStatus = res.status;
+    // Coba endpoint Google AI Studio dulu (mendukung AIza... maupun AQ. terbaru),
+    // lalu fallback ke Vertex AI Express Mode jika ditolak 401/403.
+    const endpointsToTry = [
+      (model: string) =>
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      ...(apiKey.startsWith("AQ.")
+        ? [
+            (model: string) =>
+              `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          ]
+        : []),
+    ];
 
-      if (res.ok) {
-        const payload = await res.json();
-        const candidateText =
-          payload?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (typeof candidateText === "string" && candidateText.trim()) {
-          rawText = candidateText.trim();
+    outer: for (const buildEndpoint of endpointsToTry) {
+      for (const model of GEMINI_MODELS) {
+        const endpoint = buildEndpoint(model);
+        const isAiStudio = endpoint.includes("generativelanguage.googleapis.com");
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: isAiStudio
+            ? {
+                "Content-Type": "application/json",
+                "x-goog-api-key": apiKey,
+              }
+            : {
+                "Content-Type": "application/json",
+              },
+          body: requestBody,
+        });
+
+        lastStatus = res.status;
+
+        if (res.ok) {
+          const payload = await res.json();
+          const candidateText =
+            payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (typeof candidateText === "string" && candidateText.trim()) {
+            rawText = candidateText.trim();
+            break outer;
+          }
+          console.error(
+            `[parse-transaction] Empty candidate from ${model}:`,
+            JSON.stringify(payload)
+          );
+          continue;
+        }
+
+        const errorText = await res.text().catch(() => "");
+        lastErrorDetail = errorText;
+        console.error(
+          `[parse-transaction] Gemini ${model} error ${res.status}:`,
+          errorText
+        );
+
+        if (res.status === 429) {
+          return NextResponse.json(
+            {
+              error:
+                "Kuota gratis Gemini API sedang mencapai batas sementara. Coba lagi beberapa saat atau isi form secara manual.",
+            },
+            { status: 429 }
+          );
+        }
+
+        // Jika 401/403, langsung lompat ke endpoint berikutnya (jika masih ada)
+        if (res.status === 401 || res.status === 403) {
           break;
         }
-        console.error(
-          `[parse-transaction] Empty candidate from ${model}:`,
-          JSON.stringify(payload)
-        );
-        continue;
-      }
 
-      const errorText = await res.text().catch(() => "");
-      lastErrorDetail = errorText;
-      console.error(
-        `[parse-transaction] Gemini ${model} error ${res.status}:`,
-        errorText
-      );
-
-      if (res.status === 429) {
-        return NextResponse.json(
-          {
-            error:
-              "Kuota gratis Gemini API sedang mencapai batas sementara. Coba lagi beberapa saat atau isi form secara manual.",
-          },
-          { status: 429 }
-        );
-      }
-
-      if (res.status === 401 || res.status === 403) {
-        return NextResponse.json(
-          {
-            error:
-              "GEMINI_API_KEY tidak valid atau tidak memiliki izin akses. Silakan periksa konfigurasi API key Anda.",
-          },
-          { status: 403 }
-        );
-      }
-
-      if (res.status !== 404 && res.status !== 400 && res.status < 500) {
-        break;
+        if (res.status !== 404 && res.status !== 400 && res.status < 500) {
+          break outer;
+        }
       }
     }
 
-    if (!rawText) {
+    if (!rawText && (lastStatus === 401 || lastStatus === 403)) {
+      let googleMsg = "";
+      try {
+        const parsedErr = JSON.parse(lastErrorDetail) as {
+          error?: { message?: string };
+        };
+        googleMsg = parsedErr?.error?.message ?? "";
+      } catch {
+        googleMsg = lastErrorDetail.slice(0, 200);
+      }
       return NextResponse.json(
         {
           error:
-            lastStatus >= 500
-              ? "Layanan Gemini AI sedang mengalami gangguan sementara. Silakan isi form secara manual."
-              : "AI tidak dapat memahami teks tersebut. Coba tulis lebih jelas atau isi form secara manual.",
+            "GEMINI_API_KEY tidak valid atau tidak memiliki izin akses. Silakan periksa konfigurasi API key Anda.",
+          detail: googleMsg || undefined,
+        },
+        { status: 403 }
+      );
+    }
+
+    if (!rawText) {
+      let friendlyError =
+        "AI tidak dapat memahami teks tersebut. Coba tulis lebih jelas atau isi form secara manual.";
+
+      if (lastStatus >= 500) {
+        friendlyError =
+          "Layanan Gemini AI sedang mengalami gangguan sementara. Silakan isi form secara manual.";
+      } else if (lastStatus === 400 && /api[_ ]?key/i.test(lastErrorDetail)) {
+        friendlyError =
+          "Format GEMINI_API_KEY tidak valid. Pastikan menggunakan API key dari Google AI Studio (umumnya diawali 'AIza...').";
+      } else if (lastStatus === 404) {
+        friendlyError =
+          "Model Gemini AI tidak ditemukan atau tidak tersedia untuk API key ini.";
+      }
+
+      return NextResponse.json(
+        {
+          error: friendlyError,
           detail: lastErrorDetail ? lastErrorDetail.slice(0, 300) : undefined,
         },
         { status: 502 }

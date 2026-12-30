@@ -22,18 +22,21 @@ export function CountUpIDR({
   className,
 }: CountUpIDRProps) {
   const [display, setDisplay] = useState(value);
-  const prevRef = useRef(0);
+  const displayRef = useRef(value);
 
   useEffect(() => {
     if (masked) {
-      prevRef.current = value;
+      displayRef.current = value;
       setDisplay(value);
       return;
     }
 
-    const from = prevRef.current;
+    const from = displayRef.current;
     const to = value;
-    if (from === to) return;
+    if (from === to) {
+      setDisplay(to);
+      return;
+    }
 
     let rafId = 0;
     const startTime = performance.now();
@@ -43,13 +46,13 @@ export function CountUpIDR({
       const progress = Math.min(1, elapsed / duration);
       // easeOutCubic
       const eased = 1 - Math.pow(1 - progress, 3);
-      const current = Math.round(from + (to - from) * eased);
+      const current =
+        progress >= 1 ? to : Math.round(from + (to - from) * eased);
+      displayRef.current = current;
       setDisplay(current);
 
       if (progress < 1) {
         rafId = requestAnimationFrame(tick);
-      } else {
-        prevRef.current = to;
       }
     };
 
