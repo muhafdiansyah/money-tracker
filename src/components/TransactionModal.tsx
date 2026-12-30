@@ -487,7 +487,7 @@ export function TransactionModal({
                   <div>
                     <div className="flex items-center gap-2">
                       <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#3B82F6]">
-                        Quick-Add AI (Teks / Bulk)
+                        Quick-Add AI
                       </p>
                       {aiStatus === "ready" ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-income-border)] bg-[var(--color-income-bg)] px-2 py-0.5 font-mono text-[9px] font-semibold text-[var(--color-income)]">
@@ -497,7 +497,7 @@ export function TransactionModal({
                       ) : aiStatus === "unconfigured" ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/12 px-2 py-0.5 font-mono text-[9px] font-semibold text-amber-500">
                           <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                          Konfigurasi AI Off
+                          AI Off
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-nested)] px-2 py-0.5 font-mono text-[9px] text-[var(--color-text-muted)]">
@@ -506,7 +506,7 @@ export function TransactionModal({
                       )}
                     </div>
                     <p className="text-[11px] text-[var(--color-text-secondary)]">
-                      Tempel 1 kalimat atau catatan harian banyak baris
+                      Kalimat atau catatan harian banyak baris untuk bulk input
                     </p>
                   </div>
                 </div>
@@ -533,7 +533,7 @@ export function TransactionModal({
 
                   <div className="mt-2.5 flex items-center justify-between gap-2">
                     <span className="font-mono text-[10px] text-[var(--color-text-muted)]">
-                      Gemini Free Tier · {aiInput.length}/4000
+                      {aiInput.length}/4000
                     </span>
                     <button
                       type="button"
@@ -608,10 +608,10 @@ export function TransactionModal({
                                     }`}
                                   >
                                     {item.type === "INCOME"
-                                      ? "Masuk"
+                                      ? "Pemasukan"
                                       : item.type === "TRANSFER"
                                         ? "Transfer"
-                                        : "Keluar"}
+                                        : "Pengeluaran"}
                                   </span>
                                   <span className="truncate font-medium text-[var(--color-text-primary)]">
                                     {item.note || "(Tanpa keterangan)"}
@@ -726,38 +726,38 @@ export function TransactionModal({
             <button
               type="button"
               onClick={() => handleTypeChange("EXPENSE")}
-              className={`relative z-10 flex h-9 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors duration-200 ${
+              className={`relative z-10 flex h-9 items-center justify-center gap-1 rounded-md px-1.5 font-semibold transition-colors duration-200 ${
                 type === "EXPENSE"
                   ? "text-[var(--color-expense)]"
                   : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
               }`}
             >
-              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-              Keluar
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+              <span className="truncate">Pengeluaran</span>
             </button>
             <button
               type="button"
               onClick={() => handleTypeChange("INCOME")}
-              className={`relative z-10 flex h-9 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors duration-200 ${
+              className={`relative z-10 flex h-9 items-center justify-center gap-1 rounded-md px-1.5 font-semibold transition-colors duration-200 ${
                 type === "INCOME"
                   ? "text-[var(--color-income)]"
                   : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
               }`}
             >
-              <ArrowDownLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-              Masuk
+              <ArrowDownLeft className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+              <span className="truncate">Pemasukan</span>
             </button>
             <button
               type="button"
               onClick={() => handleTypeChange("TRANSFER")}
-              className={`relative z-10 flex h-9 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors duration-200 ${
+              className={`relative z-10 flex h-9 items-center justify-center gap-1 rounded-md px-1.5 font-semibold transition-colors duration-200 ${
                 type === "TRANSFER"
                   ? "text-[#3B82F6]"
                   : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
               }`}
             >
-              <ArrowLeftRight className="h-3.5 w-3.5" strokeWidth={1.6} />
-              Transfer
+              <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
+              <span className="truncate">Transfer</span>
             </button>
           </div>
 

@@ -31,19 +31,9 @@ import {
 } from "@/lib/format";
 import { DynamicIcon } from "@/lib/icons";
 import {
-  ACCOUNT_TYPE_LABELS,
-  type AccountType,
   type Transaction,
   type TransactionWithRelations,
 } from "@/types/database";
-
-const ACCOUNT_TYPE_CODE: Record<AccountType, string> = {
-  BANK: "BNK",
-  EWALLET: "EWL",
-  INVESTMENT: "INV",
-  CASH: "CSH",
-  OTHER: "OTH",
-};
 
 interface MutationRow extends TransactionWithRelations {
   /** Dampak bersih terhadap saldo akun ini (+ masuk, - keluar) */
@@ -311,15 +301,6 @@ export default function AccountDetailPage() {
               </span>
             )}
             <div className="min-w-0">
-              <div className="mb-1 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-nested)] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--color-text-secondary)]">
-                <span>
-                  {account ? ACCOUNT_TYPE_LABELS[account.type] : "Akun"}
-                </span>
-                <span className="opacity-50">/</span>
-                <span className="text-[#3B82F6]">
-                  {account ? ACCOUNT_TYPE_CODE[account.type] : "ACC"}
-                </span>
-              </div>
               <h1 className="truncate text-[28px] font-medium leading-[1.1] tracking-tight text-[var(--color-text-primary)] sm:text-[32px]">
                 {account?.name ?? "Memuat..."}
               </h1>
@@ -329,7 +310,7 @@ export default function AccountDetailPage() {
           <button
             type="button"
             onClick={() => openTransactionModal(null)}
-            className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:scale-[0.98] sm:self-auto"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:scale-[0.98] sm:w-auto"
           >
             <Plus className="h-4 w-4" strokeWidth={1.75} />
             Catat Transaksi

@@ -379,7 +379,7 @@ export default function DashboardPage() {
           <Link
             href="/trends"
             onClick={() => startNavigation("/trends")}
-            className="hidden h-9 items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6] active:scale-[0.98] sm:inline-flex"
+            className="hidden h-10 items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[#3B82F6]/45 hover:text-[#3B82F6] active:scale-[0.98] sm:inline-flex"
           >
             Lihat Tren
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.6} />
@@ -387,7 +387,7 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={() => openTransactionModal(null)}
-            className="hidden h-9 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-xs font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:scale-[0.98] sm:inline-flex"
+            className="hidden h-10 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:scale-[0.98] sm:inline-flex"
           >
             <Plus className="h-4 w-4" strokeWidth={1.75} />
             Catat Transaksi

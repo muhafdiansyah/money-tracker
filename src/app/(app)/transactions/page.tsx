@@ -3,12 +3,18 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
+  ArrowDownLeft,
   ArrowLeftRight,
+  ArrowUpRight,
   Download,
   FileSpreadsheet,
   FileText,
+  Layers,
+  LayoutGrid,
   Plus,
+  Repeat,
   Search,
+  Sparkles,
   Trash2,
   TrendingDown,
   TrendingUp,
@@ -271,36 +277,14 @@ export default function TransactionsPage() {
             Transaksi
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => handleExport("xlsx")}
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-income-border)] hover:text-[var(--color-income)] active:scale-[0.98]"
-            title="Export ke Excel (.xlsx)"
-          >
-            <FileSpreadsheet className="h-4 w-4" strokeWidth={1.6} />
-            <span>Excel</span>
-            <Download className="h-3.5 w-3.5 opacity-70" strokeWidth={1.6} />
-          </button>
-          <button
-            type="button"
-            onClick={() => handleExport("pdf")}
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-expense-border)] hover:text-[var(--color-expense)] active:scale-[0.98]"
-            title="Export ke PDF"
-          >
-            <FileText className="h-4 w-4" strokeWidth={1.6} />
-            <span>PDF</span>
-            <Download className="h-3.5 w-3.5 opacity-70" strokeWidth={1.6} />
-          </button>
-          <button
-            type="button"
-            onClick={() => openTransactionModal(null)}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:scale-[0.98]"
-          >
-            <Plus className="h-4 w-4" strokeWidth={1.75} />
-            Catat Transaksi
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => openTransactionModal(null)}
+          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:scale-[0.98] sm:w-auto"
+        >
+          <Plus className="h-4 w-4" strokeWidth={1.75} />
+          Catat Transaksi
+        </button>
       </div>
 
       {/* Filter Bulan / Rentang & Kategori */}
@@ -321,10 +305,10 @@ export default function TransactionsPage() {
       {/* Filter Tipe + Search */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative grid grid-cols-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+          <div className="relative grid grid-cols-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-0.5 font-mono text-[10.5px]">
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(25%-2px)] rounded-md transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              className={`pointer-events-none absolute bottom-0.5 left-0.5 top-0.5 w-[calc(25%-1px)] rounded-md transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 typeFilter === "EXPENSE"
                   ? "bg-[var(--color-expense-bg)]"
                   : typeFilter === "INCOME"
@@ -344,35 +328,39 @@ export default function TransactionsPage() {
             />
             {(
               [
-                { value: "ALL", label: "Semua" },
-                { value: "EXPENSE", label: "Pengeluaran" },
-                { value: "INCOME", label: "Pemasukan" },
-                { value: "TRANSFER", label: "Transfer" },
+                { value: "ALL", label: "Semua", icon: LayoutGrid },
+                { value: "EXPENSE", label: "Pengeluaran", icon: ArrowUpRight },
+                { value: "INCOME", label: "Pemasukan", icon: ArrowDownLeft },
+                { value: "TRANSFER", label: "Transfer", icon: ArrowLeftRight },
               ] as const
-            ).map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                onClick={() => setTypeFilter(item.value)}
-                className={`relative z-10 h-8 rounded-md px-3 font-semibold transition-colors duration-200 ${
-                  typeFilter === item.value
-                    ? item.value === "EXPENSE"
-                      ? "text-[var(--color-expense)]"
-                      : item.value === "INCOME"
-                        ? "text-[var(--color-income)]"
-                        : "text-[#3B82F6]"
-                    : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+            ).map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => setTypeFilter(item.value)}
+                  className={`relative z-10 flex h-8 items-center justify-center gap-1 rounded-md px-2 font-semibold transition-colors duration-200 ${
+                    typeFilter === item.value
+                      ? item.value === "EXPENSE"
+                        ? "text-[var(--color-expense)]"
+                        : item.value === "INCOME"
+                          ? "text-[var(--color-income)]"
+                          : "text-[#3B82F6]"
+                      : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                  }`}
+                >
+                  <Icon className="h-3 w-3 shrink-0" strokeWidth={1.75} />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="relative grid grid-cols-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+          <div className="relative grid grid-cols-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-0.5 font-mono text-[10.5px]">
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(33.333%-2.67px)] rounded-md transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              className={`pointer-events-none absolute bottom-0.5 left-0.5 top-0.5 w-[calc(33.333%-1.33px)] rounded-md transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 incidentalFilter === "INCIDENTAL"
                   ? "bg-amber-500/15"
                   : "bg-[#3B82F6]/15"
@@ -388,30 +376,96 @@ export default function TransactionsPage() {
             />
             {(
               [
-                { value: "ALL", label: "Semua Sifat" },
-                { value: "ROUTINE", label: "Rutin" },
-                { value: "INCIDENTAL", label: "Insidental" },
+                { value: "ALL", label: "Semua Sifat", icon: Layers },
+                { value: "ROUTINE", label: "Rutin", icon: Repeat },
+                { value: "INCIDENTAL", label: "Insidental", icon: Sparkles },
               ] as const
-            ).map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                onClick={() => setIncidentalFilter(item.value)}
-                className={`relative z-10 h-8 rounded-md px-2.5 font-semibold transition-colors duration-200 ${
-                  incidentalFilter === item.value
-                    ? item.value === "INCIDENTAL"
-                      ? "text-amber-500"
-                      : "text-[#3B82F6]"
-                    : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+            ).map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => setIncidentalFilter(item.value)}
+                  className={`relative z-10 flex h-8 items-center justify-center gap-1 rounded-md px-2 font-semibold transition-colors duration-200 ${
+                    incidentalFilter === item.value
+                      ? item.value === "INCIDENTAL"
+                        ? "text-amber-500"
+                        : "text-[#3B82F6]"
+                      : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                  }`}
+                >
+                  <Icon className="h-3 w-3 shrink-0" strokeWidth={1.75} />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
+      </div>
 
-        <div className="relative sm:w-72">
+      {/* Konten Ringkasan + Daftar Transaksi (muat ulang animasi saat ganti pills/filter) */}
+      <div
+        key={`${dateMode}-${month}-${startDate}-${endDate}-${categoryId}-${typeFilter}-${incidentalFilter}`}
+        className="animate-field-in space-y-6"
+      >
+      {/* Compact Summary Cards */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div
+          className="animate-card-in tactile-card p-3.5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-income-border)] sm:p-4"
+          style={{ animationDelay: "0ms" }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="tactile-label">Pemasukan</span>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--color-income-border)] bg-[var(--color-income-bg)] text-[var(--color-income)]">
+              <TrendingUp className="h-3.5 w-3.5" strokeWidth={1.7} />
+            </span>
+          </div>
+          <p className="tabular-nums mt-2 break-words font-mono text-base font-semibold leading-tight tracking-tight text-[var(--color-income)] sm:text-lg">
+            <CountUpIDR value={totals.income} />
+          </p>
+        </div>
+
+        <div
+          className="animate-card-in tactile-card p-3.5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-expense-border)] sm:p-4"
+          style={{ animationDelay: "50ms" }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="tactile-label">Pengeluaran</span>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] text-[var(--color-expense)]">
+              <TrendingDown className="h-3.5 w-3.5" strokeWidth={1.7} />
+            </span>
+          </div>
+          <p className="tabular-nums mt-2 break-words font-mono text-base font-semibold leading-tight tracking-tight text-[var(--color-expense)] sm:text-lg">
+            <CountUpIDR value={totals.expense} />
+          </p>
+        </div>
+
+        <div
+          className="animate-card-in tactile-card p-3.5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)] sm:p-4"
+          style={{ animationDelay: "100ms" }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="tactile-label">Selisih</span>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-primary)]">
+              <Activity className="h-3.5 w-3.5" strokeWidth={1.7} />
+            </span>
+          </div>
+          <p
+            className={`tabular-nums mt-2 break-words font-mono text-base font-semibold leading-tight tracking-tight sm:text-lg ${
+              totals.net >= 0
+                ? "text-[var(--color-text-primary)]"
+                : "text-[var(--color-expense)]"
+            }`}
+          >
+            <CountUpIDR value={totals.net} showPlus />
+          </p>
+        </div>
+      </div>
+
+      {/* Pencarian & Export Excel / PDF (tepat di bawah kartu ringkasan) */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]"
             strokeWidth={1.6}
@@ -424,64 +478,28 @@ export default function TransactionsPage() {
             className="tactile-input h-10 w-full pl-9 pr-3 text-sm"
           />
         </div>
-      </div>
 
-      {/* Konten Ringkasan + Daftar Transaksi (muat ulang animasi saat ganti pills/filter) */}
-      <div
-        key={`${dateMode}-${month}-${startDate}-${endDate}-${categoryId}-${typeFilter}-${incidentalFilter}`}
-        className="animate-field-in space-y-6"
-      >
-      {/* Unified Summary Cards — matching Dashboard */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div
-          className="animate-card-in tactile-card p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-income-border)] sm:p-6"
-          style={{ animationDelay: "0ms" }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="tactile-label">Pemasukan</span>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--color-income-border)] bg-[var(--color-income-bg)] text-[var(--color-income)]">
-              <TrendingUp className="h-4 w-4" strokeWidth={1.6} />
-            </span>
-          </div>
-          <p className="tabular-nums mt-4 break-words font-mono text-lg font-semibold leading-tight tracking-tight text-[var(--color-income)] sm:text-xl 2xl:text-2xl">
-            <CountUpIDR value={totals.income} />
-          </p>
-        </div>
-
-        <div
-          className="animate-card-in tactile-card p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-expense-border)] sm:p-6"
-          style={{ animationDelay: "50ms" }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="tactile-label">Pengeluaran</span>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] text-[var(--color-expense)]">
-              <TrendingDown className="h-4 w-4" strokeWidth={1.6} />
-            </span>
-          </div>
-          <p className="tabular-nums mt-4 break-words font-mono text-lg font-semibold leading-tight tracking-tight text-[var(--color-expense)] sm:text-xl 2xl:text-2xl">
-            <CountUpIDR value={totals.expense} />
-          </p>
-        </div>
-
-        <div
-          className="animate-card-in tactile-card p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)] sm:p-6"
-          style={{ animationDelay: "100ms" }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="tactile-label">Selisih</span>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-primary)]">
-              <Activity className="h-4 w-4" strokeWidth={1.6} />
-            </span>
-          </div>
-          <p
-            className={`tabular-nums mt-4 break-words font-mono text-lg font-semibold leading-tight tracking-tight sm:text-xl 2xl:text-2xl ${
-              totals.net >= 0
-                ? "text-[var(--color-text-primary)]"
-                : "text-[var(--color-expense)]"
-            }`}
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center">
+          <button
+            type="button"
+            onClick={() => handleExport("xlsx")}
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-income-border)] hover:text-[var(--color-income)] active:scale-[0.98]"
+            title="Export ke Excel (.xlsx)"
           >
-            <CountUpIDR value={totals.net} showPlus />
-          </p>
+            <FileSpreadsheet className="h-4 w-4" strokeWidth={1.6} />
+            <span>Excel</span>
+            <Download className="h-3.5 w-3.5 opacity-70" strokeWidth={1.6} />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleExport("pdf")}
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-expense-border)] hover:text-[var(--color-expense)] active:scale-[0.98]"
+            title="Export ke PDF"
+          >
+            <FileText className="h-4 w-4" strokeWidth={1.6} />
+            <span>PDF</span>
+            <Download className="h-3.5 w-3.5 opacity-70" strokeWidth={1.6} />
+          </button>
         </div>
       </div>
 

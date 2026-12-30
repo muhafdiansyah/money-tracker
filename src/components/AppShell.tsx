@@ -953,9 +953,9 @@ export function AppShell({
             className="animate-panel-in tactile-card w-full max-w-sm p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-5 flex items-center justify-between">
               <h2 className="text-base font-medium text-[var(--color-text-primary)]">
-                Pengaturan Akun
+                {profileTab === "name" ? "Edit Nama Profil" : "Ganti Kata Sandi"}
               </h2>
               <button
                 type="button"
@@ -964,31 +964,6 @@ export function AppShell({
                 aria-label="Tutup"
               >
                 <X className="h-4 w-4" strokeWidth={1.6} />
-              </button>
-            </div>
-
-            <div className="mb-5 grid grid-cols-2 gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
-              <button
-                type="button"
-                onClick={() => setProfileTab("name")}
-                className={`h-8 rounded-md font-semibold transition-colors ${
-                  profileTab === "name"
-                    ? "bg-[#3B82F6]/15 text-[#3B82F6]"
-                    : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-                }`}
-              >
-                Nama Profil
-              </button>
-              <button
-                type="button"
-                onClick={() => setProfileTab("password")}
-                className={`h-8 rounded-md font-semibold transition-colors ${
-                  profileTab === "password"
-                    ? "bg-[#3B82F6]/15 text-[#3B82F6]"
-                    : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-                }`}
-              >
-                Kata Sandi
               </button>
             </div>
 

@@ -326,13 +326,27 @@ export default function CategoriesPage() {
 
             <div>
               <label className="tactile-label mb-2 block">Jenis</label>
-              <div className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+              <div className="relative grid grid-cols-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-md transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    type === "EXPENSE"
+                      ? "bg-[var(--color-expense-bg)]"
+                      : "bg-[var(--color-income-bg)]"
+                  }`}
+                  style={{
+                    transform:
+                      type === "EXPENSE"
+                        ? "translateX(0%)"
+                        : "translateX(100%)",
+                  }}
+                />
                 <button
                   type="button"
                   onClick={() => setType("EXPENSE")}
-                  className={`flex h-8 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors ${
+                  className={`relative z-10 flex h-8 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors duration-200 ${
                     type === "EXPENSE"
-                      ? "bg-[var(--color-expense-bg)] text-[var(--color-expense)]"
+                      ? "text-[var(--color-expense)]"
                       : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                   }`}
                 >
@@ -342,9 +356,9 @@ export default function CategoriesPage() {
                 <button
                   type="button"
                   onClick={() => setType("INCOME")}
-                  className={`flex h-8 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors ${
+                  className={`relative z-10 flex h-8 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors duration-200 ${
                     type === "INCOME"
-                      ? "bg-[var(--color-income-bg)] text-[var(--color-income)]"
+                      ? "text-[var(--color-income)]"
                       : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                   }`}
                 >

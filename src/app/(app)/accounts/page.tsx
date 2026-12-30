@@ -672,8 +672,11 @@ export default function AccountsPage() {
               </div>
             )}
 
-            {/* 3. Input Nama hanya tampil jika pilih Lainnya / Tunai / Kategori Lainnya */}
-            {(isCustomPlatform || type === "CASH" || type === "OTHER") && (
+            {/* 3. Input Nama tampil jika pilih Lainnya / Tunai / Kategori Lainnya, atau saat mengedit akun */}
+            {(Boolean(editing) ||
+              isCustomPlatform ||
+              type === "CASH" ||
+              type === "OTHER") && (
               <div className="animate-field-in">
                 <label className="tactile-label mb-2 block">
                   Nama Sumber Dana

@@ -997,7 +997,7 @@ function LoginForm() {
               Pencatatan terasa lebih ringan
             </h2>
             <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
-              Tanpa rumus rumus atau tabel yang melelahkan. Setiap informasi
+              Tanpa rumus rumit atau tabel yang melelahkan. Setiap informasi
               penting tersaji jelas dalam sekali lihat.
             </p>
           </RevealOnScroll>
