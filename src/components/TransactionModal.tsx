@@ -11,6 +11,7 @@ import {
   ChevronDown,
   FileText,
   Loader2,
+  Search,
   Sparkles,
   Trash2,
   X,
@@ -78,6 +79,8 @@ export function TransactionModal({
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [catQuery, setCatQuery] = useState("");
+  const [accQuery, setAccQuery] = useState("");
 
   // AI Quick-Add states (expandable + supports single & bulk)
   const [aiStatus, setAiStatus] = useState<"checking" | "ready" | "unconfigured">("checking");
@@ -117,6 +120,8 @@ export function TransactionModal({
   useEffect(() => {
     if (!open) return;
     setError(null);
+    setCatQuery("");
+    setAccQuery("");
     setAiExpanded(false);
     setAiInput("");
     setAiError(null);
@@ -834,125 +839,150 @@ export function TransactionModal({
           {/* Grid Pilih Kategori */}
           {type !== "TRANSFER" && (
             <div>
-              <label className="tactile-label mb-2 block">
-                Kategori {type === "INCOME" ? "Pemasukan" : "Pengeluaran"}
-              </label>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <label className="tactile-label">
+                  Kategori {type === "INCOME" ? "Pemasukan" : "Pengeluaran"}
+                </label>
+                {filteredCategories.length > 9 && (
+                  <div className="relative w-36 sm:w-44">
+                    <Search
+                      className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-muted)]"
+                      strokeWidth={1.6}
+                    />
+                    <input
+                      type="text"
+                      value={catQuery}
+                      onChange={(e) => setCatQuery(e.target.value)}
+                      placeholder="Cari kategori..."
+                      className="tactile-input h-7 w-full pl-7 pr-2 text-[11px]"
+                    />
+                  </div>
+                )}
+              </div>
               {filteredCategories.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-[var(--color-border-strong)] p-4 text-center font-mono text-xs text-[var(--color-text-secondary)]">
                   Belum ada kategori. Tambahkan di menu Kategori
                 </p>
               ) : (
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {filteredCategories.map((cat) => {
-                    const selected = categoryId === cat.id;
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => setCategoryId(cat.id)}
-                        className={`flex h-10 items-center gap-2 rounded-lg border px-2.5 text-left text-xs transition-colors ${
-                          selected
-                            ? "border-[#3B82F6] bg-[#3B82F6]/15 font-medium text-[var(--color-text-primary)]"
-                            : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"
-                        }`}
-                      >
-                        <span
-                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
-                          style={{
-                            backgroundColor: `${cat.color}1c`,
-                            color: cat.color,
-                          }}
-                        >
-                          <DynamicIcon name={cat.icon} className="h-3.5 w-3.5" />
-                        </span>
-                        <span className="truncate">{cat.name}</span>
-                      </button>
-                    );
-                  })}
+                <div className="max-h-[136px] overflow-y-auto pr-1">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {filteredCategories
+                      .filter((c) =>
+                        !catQuery.trim()
+                          ? true
+                          : c.name
+                              .toLowerCase()
+                              .includes(catQuery.trim().toLowerCase())
+                      )
+                      .map((cat) => {
+                        const selected = categoryId === cat.id;
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => setCategoryId(cat.id)}
+                            className={`flex h-10 items-center gap-2 rounded-lg border px-2.5 text-left text-xs transition-colors ${
+                              selected
+                                ? "border-[#3B82F6] bg-[#3B82F6]/15 font-medium text-[var(--color-text-primary)]"
+                                : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"
+                            }`}
+                          >
+                            <span
+                              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
+                              style={{
+                                backgroundColor: `${cat.color}1c`,
+                                color: cat.color,
+                              }}
+                            >
+                              <DynamicIcon
+                                name={cat.icon}
+                                className="h-3.5 w-3.5"
+                              />
+                            </span>
+                            <span className="truncate">{cat.name}</span>
+                          </button>
+                        );
+                      })}
+                  </div>
                 </div>
               )}
             </div>
           )}
 
-          {/* Sumber Dana & Tanggal */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="tactile-label mb-2 block">
+          {/* Grid Pilih Sumber Dana (dengan ikon seperti kategori, tanpa saldo) */}
+          <div>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <label className="tactile-label">
                 {type === "TRANSFER" ? "Dari Sumber Dana" : "Sumber Dana"}
               </label>
-              <select
-                value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
-                required
-                className="tactile-input h-10 w-full px-3 text-sm"
-              >
-                <option value="" disabled>
-                  Pilih sumber dana
-                </option>
-                {activeAccounts.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.name} ({formatIDR(acc.current_balance)})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {type === "TRANSFER" ? (
-              <div>
-                <label className="tactile-label mb-2 block">
-                  Ke Sumber Dana
-                </label>
-                <select
-                  value={toAccountId}
-                  onChange={(e) => setToAccountId(e.target.value)}
-                  required
-                  className="tactile-input h-10 w-full px-3 text-sm"
-                >
-                  <option value="" disabled>
-                    Pilih tujuan
-                  </option>
-                  {activeAccounts
-                    .filter((a) => a.id !== accountId)
-                    .map((acc) => (
-                      <option key={acc.id} value={acc.id}>
-                        {acc.name} ({formatIDR(acc.current_balance)})
-                      </option>
-                    ))}
-                </select>
-              </div>
-            ) : (
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <label className="tactile-label">Tanggal</label>
-                  <div className="flex gap-2 font-mono text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => setDate(getTodayISO())}
-                      className="font-semibold text-[#3B82F6] hover:underline"
-                    >
-                      Hari ini
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDate(getYesterdayISO())}
-                      className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-                    >
-                      Kemarin
-                    </button>
-                  </div>
-                </div>
-                <div className="relative">
-                  <Calendar
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]"
+              {activeAccounts.length > 6 && (
+                <div className="relative w-36 sm:w-44">
+                  <Search
+                    className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-muted)]"
                     strokeWidth={1.6}
                   />
                   <input
-                    type="date"
-                    required
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="tactile-input h-10 w-full pl-9 pr-3 font-mono text-sm"
+                    type="text"
+                    value={accQuery}
+                    onChange={(e) => setAccQuery(e.target.value)}
+                    placeholder="Cari sumber dana..."
+                    className="tactile-input h-7 w-full pl-7 pr-2 text-[11px]"
                   />
+                </div>
+              )}
+            </div>
+            {activeAccounts.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-[var(--color-border-strong)] p-4 text-center font-mono text-xs text-[var(--color-text-secondary)]">
+                Belum ada sumber dana aktif
+              </p>
+            ) : (
+              <div className="max-h-[136px] overflow-y-auto pr-1">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {activeAccounts
+                    .filter((a) =>
+                      !accQuery.trim()
+                        ? true
+                        : a.name
+                            .toLowerCase()
+                            .includes(accQuery.trim().toLowerCase())
+                    )
+                    .map((acc) => {
+                      const selected = accountId === acc.id;
+                      return (
+                        <button
+                          key={acc.id}
+                          type="button"
+                          onClick={() => {
+                            setAccountId(acc.id);
+                            if (toAccountId === acc.id) {
+                              const alt = activeAccounts.find(
+                                (a) => a.id !== acc.id
+                              );
+                              setToAccountId(alt?.id ?? "");
+                            }
+                          }}
+                          className={`flex h-10 items-center gap-2 rounded-lg border px-2.5 text-left text-xs transition-colors ${
+                            selected
+                              ? "border-[#3B82F6] bg-[#3B82F6]/15 font-medium text-[var(--color-text-primary)]"
+                              : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"
+                          }`}
+                        >
+                          <span
+                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
+                            style={{
+                              backgroundColor: `${acc.color}1c`,
+                              color: acc.color,
+                            }}
+                          >
+                            <DynamicIcon
+                              name={acc.icon}
+                              className="h-3.5 w-3.5"
+                            />
+                          </span>
+                          <span className="truncate">{acc.name}</span>
+                        </button>
+                      );
+                    })}
                 </div>
               </div>
             )}
@@ -960,40 +990,80 @@ export function TransactionModal({
 
           {type === "TRANSFER" && (
             <div>
-              <div className="mb-2 flex items-center justify-between">
-                <label className="tactile-label">Tanggal</label>
-                <div className="flex gap-2 font-mono text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setDate(getTodayISO())}
-                    className="font-semibold text-[#3B82F6] hover:underline"
-                  >
-                    Hari ini
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDate(getYesterdayISO())}
-                    className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-                  >
-                    Kemarin
-                  </button>
+              <label className="tactile-label mb-2 block">Ke Sumber Dana</label>
+              <div className="max-h-[136px] overflow-y-auto pr-1">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {activeAccounts
+                    .filter((a) => a.id !== accountId)
+                    .map((acc) => {
+                      const selected = toAccountId === acc.id;
+                      return (
+                        <button
+                          key={acc.id}
+                          type="button"
+                          onClick={() => setToAccountId(acc.id)}
+                          className={`flex h-10 items-center gap-2 rounded-lg border px-2.5 text-left text-xs transition-colors ${
+                            selected
+                              ? "border-[#3B82F6] bg-[#3B82F6]/15 font-medium text-[var(--color-text-primary)]"
+                              : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"
+                          }`}
+                        >
+                          <span
+                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
+                            style={{
+                              backgroundColor: `${acc.color}1c`,
+                              color: acc.color,
+                            }}
+                          >
+                            <DynamicIcon
+                              name={acc.icon}
+                              className="h-3.5 w-3.5"
+                            />
+                          </span>
+                          <span className="truncate">{acc.name}</span>
+                        </button>
+                      );
+                    })}
                 </div>
-              </div>
-              <div className="relative">
-                <Calendar
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]"
-                  strokeWidth={1.6}
-                />
-                <input
-                  type="date"
-                  required
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="tactile-input h-10 w-full pl-9 pr-3 font-mono text-sm"
-                />
               </div>
             </div>
           )}
+
+          {/* Tanggal */}
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <label className="tactile-label">Tanggal</label>
+              <div className="flex gap-2 font-mono text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setDate(getTodayISO())}
+                  className="font-semibold text-[#3B82F6] hover:underline"
+                >
+                  Hari ini
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDate(getYesterdayISO())}
+                  className="text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                >
+                  Kemarin
+                </button>
+              </div>
+            </div>
+            <div className="relative">
+              <Calendar
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]"
+                strokeWidth={1.6}
+              />
+              <input
+                type="date"
+                required
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="tactile-input h-10 w-full pl-9 pr-3 font-mono text-sm"
+              />
+            </div>
+          </div>
 
           {/* Biaya Admin / Transfer */}
           {type !== "INCOME" && (

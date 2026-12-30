@@ -25,9 +25,15 @@ import {
 } from "@/lib/format";
 import {
   ACCOUNT_ICON_OPTIONS,
+  ACCOUNT_TYPE_DEFAULT_ICON,
   COLOR_SWATCHES,
   DynamicIcon,
 } from "@/lib/icons";
+import {
+  BrandLogo,
+  INSTITUTION_PRESETS,
+  getInstitutionsByType,
+} from "@/lib/institutions";
 import {
   ACCOUNT_TYPE_LABELS,
   type AccountType,
@@ -70,6 +76,7 @@ export default function AccountsPage() {
   const [initialBalance, setInitialBalance] = useState(0);
   const [color, setColor] = useState(COLOR_SWATCHES[0]);
   const [icon, setIcon] = useState("landmark");
+  const [isCustomPlatform, setIsCustomPlatform] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -90,27 +97,21 @@ export default function AccountsPage() {
 
   function openCreate(defaultType: AccountType = "BANK") {
     setEditing(null);
-    setName("");
     setType(defaultType);
     setInitialBalance(0);
-    setColor(
-      defaultType === "BANK"
-        ? "#3B82F6"
-        : defaultType === "EWALLET"
-          ? "#0ea5e9"
-          : defaultType === "INVESTMENT"
-            ? "#8b5cf6"
-            : "#22c55e"
-    );
-    setIcon(
-      defaultType === "BANK"
-        ? "landmark"
-        : defaultType === "EWALLET"
-          ? "smartphone"
-          : defaultType === "INVESTMENT"
-            ? "trending-up"
-            : "banknote"
-    );
+    const presets = getInstitutionsByType(defaultType);
+    if (presets.length > 0) {
+      const first = presets[0];
+      setName(first.name);
+      setColor(first.color);
+      setIcon(`brand:${first.id}`);
+      setIsCustomPlatform(false);
+    } else {
+      setName("");
+      setColor(defaultType === "CASH" ? "#22c55e" : "#64748b");
+      setIcon(ACCOUNT_TYPE_DEFAULT_ICON[defaultType] ?? "wallet");
+      setIsCustomPlatform(true);
+    }
     setError(null);
     setModalOpen(true);
   }
@@ -122,6 +123,14 @@ export default function AccountsPage() {
     setInitialBalance(acc.initial_balance);
     setColor(acc.color);
     setIcon(acc.icon);
+    const isBrand = acc.icon.startsWith("brand:");
+    const matchingPreset = isBrand
+      ? INSTITUTION_PRESETS.find((p) => `brand:${p.id}` === acc.icon)
+      : null;
+    setIsCustomPlatform(
+      !matchingPreset ||
+        matchingPreset.name.toLowerCase() !== acc.name.trim().toLowerCase()
+    );
     setError(null);
     setModalOpen(true);
   }
@@ -539,37 +548,176 @@ export default function AccountsPage() {
               </div>
             )}
 
+            {/* 1. Pilih Kategori Sumber Dana */}
             <div>
-              <label className="tactile-label mb-2 block">Nama</label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="BCA, GoPay, Bibit"
-                className="tactile-input h-10 w-full px-3 text-sm"
-              />
-            </div>
-
-            <div>
-              <label className="tactile-label mb-2 block">Jenis</label>
+              <label className="tactile-label mb-2 block">Kategori</label>
               <div className="grid grid-cols-3 gap-2">
-                {ACCOUNT_TYPES.map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setType(t)}
-                    className={`h-9 rounded-lg border text-xs transition-colors ${
-                      type === t
-                        ? "border-[#3B82F6] bg-[#3B82F6]/15 font-medium text-[#3B82F6]"
-                        : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-                    }`}
-                  >
-                    {ACCOUNT_TYPE_LABELS[t]}
-                  </button>
-                ))}
+                {ACCOUNT_TYPES.map((t) => {
+                  const defaultIcon = ACCOUNT_TYPE_DEFAULT_ICON[t] ?? "wallet";
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => {
+                        setType(t);
+                        const presets = getInstitutionsByType(t);
+                        if (presets.length > 0) {
+                          const first = presets[0];
+                          setName(first.name);
+                          setColor(first.color);
+                          setIcon(`brand:${first.id}`);
+                          setIsCustomPlatform(false);
+                        } else {
+                          setIsCustomPlatform(true);
+                          if (
+                            INSTITUTION_PRESETS.some(
+                              (p) =>
+                                p.name.toLowerCase() ===
+                                name.trim().toLowerCase()
+                            )
+                          ) {
+                            setName("");
+                          }
+                          setIcon(
+                            t === "OTHER"
+                              ? ACCOUNT_ICON_OPTIONS.some((o) => o.key === icon)
+                                ? icon
+                                : "wallet"
+                              : defaultIcon
+                          );
+                        }
+                      }}
+                      className={`flex h-10 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs transition-colors ${
+                        type === t
+                          ? "border-[#3B82F6] bg-[#3B82F6]/15 font-medium text-[#3B82F6]"
+                          : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                      }`}
+                    >
+                      <DynamicIcon
+                        name={defaultIcon}
+                        className="h-3.5 w-3.5 shrink-0"
+                      />
+                      <span className="truncate">{ACCOUNT_TYPE_LABELS[t]}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
+
+            {/* 2. Pilih Jenis Platform (untuk Bank / E-Wallet / Investasi) */}
+            {(type === "BANK" ||
+              type === "EWALLET" ||
+              type === "INVESTMENT") && (
+              <div className="animate-field-in">
+                <label className="tactile-label mb-2 block">
+                  Pilih {ACCOUNT_TYPE_LABELS[type]}
+                </label>
+                <div className="max-h-[168px] overflow-y-auto pr-1">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {getInstitutionsByType(type).map((preset) => {
+                      const brandKey = `brand:${preset.id}`;
+                      const selected = !isCustomPlatform && icon === brandKey;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => {
+                            setIsCustomPlatform(false);
+                            setIcon(brandKey);
+                            setColor(preset.color);
+                            setName(preset.name);
+                          }}
+                          className={`flex h-10 items-center gap-2 rounded-lg border px-2.5 text-left text-xs transition-colors ${
+                            selected
+                              ? "border-[#3B82F6] bg-[#3B82F6]/15 font-medium text-[var(--color-text-primary)]"
+                              : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"
+                          }`}
+                        >
+                          <BrandLogo
+                            brandId={preset.id}
+                            className="h-5 w-5 shrink-0"
+                          />
+                          <span className="truncate">{preset.name}</span>
+                        </button>
+                      );
+                    })}
+
+                    {/* Opsi Input Lainnya jika platform belum ada di master */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsCustomPlatform(true);
+                        setIcon(ACCOUNT_TYPE_DEFAULT_ICON[type] ?? "wallet");
+                        if (
+                          INSTITUTION_PRESETS.some(
+                            (p) =>
+                              p.name.toLowerCase() ===
+                              name.trim().toLowerCase()
+                          )
+                        ) {
+                          setName("");
+                        }
+                      }}
+                      className={`flex h-10 items-center gap-2 rounded-lg border px-2.5 text-left text-xs transition-colors ${
+                        isCustomPlatform
+                          ? "border-[#3B82F6] bg-[#3B82F6]/15 font-medium text-[#3B82F6]"
+                          : "border-dashed border-[var(--color-border-strong)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                      }`}
+                    >
+                      <Plus className="h-4 w-4 shrink-0" strokeWidth={1.7} />
+                      <span className="truncate">Lainnya</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 3. Input Nama hanya tampil jika pilih Lainnya / Tunai / Kategori Lainnya */}
+            {(isCustomPlatform || type === "CASH" || type === "OTHER") && (
+              <div className="animate-field-in">
+                <label className="tactile-label mb-2 block">
+                  Nama Sumber Dana
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={
+                    type === "CASH"
+                      ? "Dompet Harian, Kas Rumah"
+                      : type === "OTHER"
+                        ? "Piutang Teman, Tabungan Nikah"
+                        : `Nama ${ACCOUNT_TYPE_LABELS[type]} lainnya`
+                  }
+                  className="tactile-input h-10 w-full px-3 text-sm"
+                />
+              </div>
+            )}
+
+            {type === "OTHER" && (
+              <div className="animate-field-in">
+                <label className="tactile-label mb-2 block">Pilih Ikon</label>
+                <div className="grid grid-cols-6 gap-2">
+                  {ACCOUNT_ICON_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setIcon(opt.key)}
+                      title={opt.label}
+                      aria-label={opt.label}
+                      className={`flex h-10 items-center justify-center rounded-lg border transition-colors ${
+                        icon === opt.key
+                          ? "border-[#3B82F6] bg-[#3B82F6]/15 text-[#3B82F6]"
+                          : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                      }`}
+                    >
+                      <DynamicIcon name={opt.key} className="h-4.5 w-4.5" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div>
               <label className="tactile-label mb-2 block">Saldo Awal (Rp)</label>
@@ -590,46 +738,27 @@ export default function AccountsPage() {
               </div>
             </div>
 
-            <div>
-              <label className="tactile-label mb-2 block">Ikon</label>
-              <div className="grid grid-cols-4 gap-2">
-                {ACCOUNT_ICON_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => setIcon(opt.key)}
-                    className={`flex flex-col items-center gap-1 rounded-lg border p-2 text-[11px] transition-colors ${
-                      icon === opt.key
-                        ? "border-[#3B82F6] bg-[#3B82F6]/15 text-[#3B82F6]"
-                        : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-                    }`}
-                  >
-                    <DynamicIcon name={opt.key} className="h-4 w-4" />
-                    <span>{opt.label}</span>
-                  </button>
-                ))}
+            {(isCustomPlatform || type === "CASH" || type === "OTHER") && (
+              <div className="animate-field-in">
+                <label className="tactile-label mb-2 block">Warna Penanda</label>
+                <div className="flex flex-wrap gap-2">
+                  {COLOR_SWATCHES.map((swatch) => (
+                    <button
+                      key={swatch}
+                      type="button"
+                      onClick={() => setColor(swatch)}
+                      className={`h-7 w-7 rounded-full transition-opacity ${
+                        color === swatch
+                          ? "ring-2 ring-[var(--color-text-primary)] ring-offset-2 ring-offset-[var(--color-card-top)]"
+                          : "hover:opacity-80"
+                      }`}
+                      style={{ backgroundColor: swatch }}
+                      aria-label={`Pilih warna ${swatch}`}
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
-
-            <div>
-              <label className="tactile-label mb-2 block">Warna Penanda</label>
-              <div className="flex flex-wrap gap-2">
-                {COLOR_SWATCHES.map((swatch) => (
-                  <button
-                    key={swatch}
-                    type="button"
-                    onClick={() => setColor(swatch)}
-                    className={`h-7 w-7 rounded-full transition-opacity ${
-                      color === swatch
-                        ? "ring-2 ring-[var(--color-text-primary)] ring-offset-2 ring-offset-[var(--color-card-top)]"
-                        : "hover:opacity-80"
-                    }`}
-                    style={{ backgroundColor: swatch }}
-                    aria-label={`Pilih warna ${swatch}`}
-                  />
-                ))}
-              </div>
-            </div>
+            )}
           </form>
 
           {/* Fixed Footer */}

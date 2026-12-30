@@ -75,10 +75,9 @@ function RevealOnScroll({
       className={className}
       style={{
         opacity: visible ? 1 : 0,
-        transform: visible ? "none" : "translateY(22px)",
-        filter: visible ? "blur(0px)" : "blur(6px)",
-        transition: `opacity 1400ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms, transform 1400ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms, filter 1400ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms`,
-        willChange: visible ? "auto" : "opacity, transform, filter",
+        transform: visible ? "none" : "translateY(20px)",
+        transition: `opacity 820ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms, transform 820ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms`,
+        willChange: visible ? "auto" : "opacity, transform",
       }}
     >
       {children}
@@ -751,6 +750,7 @@ function LoginForm() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const [error, setError] = useState<string | null>(initialUrlError);
   const [info, setInfo] = useState<string | null>(null);
 
@@ -799,6 +799,7 @@ function LoginForm() {
     }
 
     setLoading(true);
+    let navigating = false;
     try {
       const supabase = createClient();
 
@@ -843,8 +844,9 @@ function LoginForm() {
           return;
         }
 
-        router.push(nextPath);
-        router.refresh();
+        navigating = true;
+        setRedirecting(true);
+        router.replace(nextPath);
       } else {
         const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
@@ -863,8 +865,9 @@ function LoginForm() {
         }
 
         if (data.session) {
-          router.push(nextPath);
-          router.refresh();
+          navigating = true;
+          setRedirecting(true);
+          router.replace(nextPath);
         } else {
           setInfo(
             "Pendaftaran berhasil. Silakan cek email Anda untuk mengonfirmasi akun lalu masuk kembali."
@@ -877,7 +880,10 @@ function LoginForm() {
     } catch {
       setError("Terjadi kesalahan koneksi. Periksa konfigurasi Supabase Anda.");
     } finally {
-      setLoading(false);
+      // Pertahankan loading overlay sampai halaman tujuan selesai dimuat
+      if (!navigating) {
+        setLoading(false);
+      }
     }
   }
 
@@ -889,7 +895,7 @@ function LoginForm() {
       {/* Foreground Content */}
       <div className="relative z-10">
         {/* Quiet Sticky Top Navigation */}
-        <header className="sticky top-0 z-20 border-b border-[var(--color-border)]/70 bg-[var(--color-bg)]/70 backdrop-blur-xl">
+        <header className="sticky top-0 z-20 border-b border-[var(--color-border)]/70 bg-[var(--color-bg)]/95 md:bg-[var(--color-bg)]/75 md:backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
             <SakuinLogo size={30} showWordmark />
             <div className="flex items-center gap-2.5">
@@ -998,8 +1004,8 @@ function LoginForm() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {VALUE_PROPS.map((item, idx) => (
-              <RevealOnScroll key={item.key} delay={idx * 180} className="h-full">
-                <div className="tactile-card flex h-full flex-col justify-between p-5 backdrop-blur-md transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)]">
+              <RevealOnScroll key={item.key} delay={idx * 100} className="h-full">
+                <div className="tactile-card flex h-full flex-col justify-between p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)]">
                   <div className="mb-5 flex items-start justify-between gap-3">
                     <ValuePropIllustration kind={item.key} />
                     <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
@@ -1043,9 +1049,9 @@ function LoginForm() {
             </p>
           </RevealOnScroll>
 
-          <RevealOnScroll delay={260} className="w-full max-w-md">
+          <RevealOnScroll delay={140} className="w-full max-w-md">
           <div
-            className={`tactile-card w-full overflow-hidden p-6 backdrop-blur-md transition-[min-height,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-7 ${
+            className={`tactile-card w-full overflow-hidden p-6 transition-[min-height,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-7 ${
               mode === "register"
                 ? "min-h-[490px]"
                 : mode === "login"
@@ -1319,14 +1325,18 @@ function LoginForm() {
           </div>
           <div>
             <p className="text-sm font-medium text-[var(--color-text-primary)]">
-              {mode === "login"
-                ? "Sedang masuk..."
-                : mode === "register"
-                  ? "Membuat akun..."
-                  : "Mengirim link reset..."}
+              {redirecting
+                ? "Berhasil! Membuka Sakuin..."
+                : mode === "login"
+                  ? "Sedang masuk..."
+                  : mode === "register"
+                    ? "Membuat akun..."
+                    : "Mengirim link reset..."}
             </p>
             <p className="mt-1 font-mono text-xs text-[var(--color-text-secondary)]">
-              Mohon tunggu sebentar
+              {redirecting
+                ? "Menyiapkan ringkasan keuangan Anda"
+                : "Mohon tunggu sebentar"}
             </p>
           </div>
         </div>

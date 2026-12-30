@@ -40,7 +40,7 @@ export function ModalPortal({
     const t = window.setTimeout(() => {
       setRendered(false);
       setClosing(false);
-    }, 200);
+    }, 180);
     return () => window.clearTimeout(t);
   }, [open, rendered]);
 
@@ -72,7 +72,7 @@ export function ModalPortal({
       data-closing={closing ? "true" : "false"}
       className={`${
         closing ? "animate-backdrop-out" : "animate-backdrop-in"
-      } fixed inset-0 z-[100] flex justify-center bg-black/60 backdrop-blur-md ${alignClass}`}
+      } fixed inset-0 z-[100] flex justify-center bg-black/60 sm:backdrop-blur-sm ${alignClass}`}
       onClick={closing ? undefined : onClose}
       role="dialog"
       aria-modal="true"

@@ -412,7 +412,7 @@ export function AppShell({
           </div>
         )}
         {/* Desktop Sidebar */}
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-[var(--color-border)] bg-[var(--color-sidebar)] backdrop-blur-xl md:flex">
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-[var(--color-border)] bg-[var(--color-sidebar)] md:flex md:backdrop-blur-md">
           <div className="flex h-16 items-center justify-between border-b border-[var(--color-border)] px-5">
             <SakuinLogo size={32} showWordmark />
             <ThemeToggle compact />
@@ -523,7 +523,7 @@ export function AppShell({
         </aside>
 
         {/* Mobile Sticky Header */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-sidebar)] px-4 backdrop-blur-xl md:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-bg)]/95 px-4 md:hidden">
           <SakuinLogo size={28} showWordmark />
           <div className="flex items-center gap-2">
             <ThemeToggle compact />
@@ -570,7 +570,7 @@ export function AppShell({
         </main>
 
         {/* Mobile Bottom Navigation Bar */}
-        <nav className="safe-pb fixed inset-x-0 bottom-0 z-30 border-t border-[var(--color-border)] bg-[var(--color-sidebar)] px-1 pt-2 backdrop-blur-xl md:hidden">
+        <nav className="safe-pb fixed inset-x-0 bottom-0 z-30 border-t border-[var(--color-border)] bg-[var(--color-bg)]/95 px-1 pt-2 md:hidden">
           <div className="mx-auto grid max-w-md grid-cols-5 items-center">
             {NAV_ITEMS.slice(0, 2).map((item) => {
               const Icon = item.icon;

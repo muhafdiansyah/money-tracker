@@ -208,52 +208,61 @@ body {
 @keyframes tactile-enter {
   from {
     opacity: 0;
-    filter: blur(8px);
-    transform: translateY(14px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
-    filter: blur(0px);
     transform: none;
   }
 }
 
 .animate-tactile-in {
-  animation: tactile-enter 680ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: tactile-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @keyframes page-enter {
   from {
     opacity: 0;
-    filter: blur(8px);
-    transform: translateY(12px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
-    filter: blur(0px);
     transform: none;
   }
 }
 
 .animate-page-enter {
-  animation: page-enter 640ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: page-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @keyframes card-enter {
   from {
     opacity: 0;
-    filter: blur(6px);
-    transform: translateY(16px) scale(0.985);
+    transform: translateY(14px) scale(0.985);
   }
   to {
     opacity: 1;
-    filter: blur(0px);
+    transform: none;
+  }
+}
+
+@keyframes card-enter-alt {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
     transform: none;
   }
 }
 
 .animate-card-in {
-  animation: card-enter 720ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: card-enter 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.animate-card-in-alt {
+  animation: card-enter-alt 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @keyframes exploded-wiggle {
@@ -276,18 +285,16 @@ body {
 @keyframes modal-backdrop-in {
   from {
     opacity: 0;
-    backdrop-filter: blur(0px);
   }
   to {
     opacity: 1;
-    backdrop-filter: blur(12px);
   }
 }
 
 @keyframes modal-panel-in {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.96);
+    transform: translateY(14px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -298,11 +305,9 @@ body {
 @keyframes modal-backdrop-out {
   from {
     opacity: 1;
-    backdrop-filter: blur(12px);
   }
   to {
     opacity: 0;
-    backdrop-filter: blur(0px);
   }
 }
 
@@ -313,25 +318,25 @@ body {
   }
   to {
     opacity: 0;
-    transform: translateY(14px) scale(0.96);
+    transform: translateY(12px) scale(0.97);
   }
 }
 
 .animate-backdrop-in {
-  animation: modal-backdrop-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: modal-backdrop-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-backdrop-out {
-  animation: modal-backdrop-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: modal-backdrop-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
   pointer-events: none;
 }
 
 .animate-panel-in {
-  animation: modal-panel-in 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: modal-panel-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 [data-closing="true"] > * {
-  animation: modal-panel-out 200ms cubic-bezier(0.4, 0, 1, 1) both !important;
+  animation: modal-panel-out 180ms cubic-bezier(0.4, 0, 1, 1) both !important;
 }
 
 @keyframes progress-indeterminate {
@@ -441,16 +446,30 @@ body {
 @keyframes field-in {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.985);
-    filter: blur(4px);
+    transform: translateY(10px) scale(0.99);
   }
   to {
     opacity: 1;
     transform: none;
-    filter: blur(0);
   }
 }
 
 .animate-field-in {
-  animation: field-in 680ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: field-in 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Hormati preferensi hemat animasi perangkat */
+@media (prefers-reduced-motion: reduce) {
+  .animate-tactile-in,
+  .animate-page-enter,
+  .animate-card-in,
+  .animate-card-in-alt,
+  .animate-field-in,
+  .animate-exploded-wiggle,
+  .animate-card-sway-1,
+  .animate-card-sway-2,
+  .animate-card-sway-3,
+  .animate-card-sway-4 {
+    animation: none !important;
+  }
 }

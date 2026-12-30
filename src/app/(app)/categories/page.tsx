@@ -370,20 +370,21 @@ export default function CategoriesPage() {
 
             <div>
               <label className="tactile-label mb-2 block">Ikon</label>
-              <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+              <div className="grid grid-cols-6 gap-2">
                 {CATEGORY_ICON_OPTIONS.map((opt) => (
                   <button
                     key={opt.key}
                     type="button"
                     onClick={() => setIcon(opt.key)}
-                    className={`flex flex-col items-center gap-1 rounded-lg border p-2 text-[11px] transition-colors ${
+                    title={opt.label}
+                    aria-label={opt.label}
+                    className={`flex h-10 items-center justify-center rounded-lg border transition-colors ${
                       icon === opt.key
                         ? "border-[#3B82F6] bg-[#3B82F6]/15 text-[#3B82F6]"
                         : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                     }`}
                   >
-                    <DynamicIcon name={opt.key} className="h-4 w-4" />
-                    <span className="truncate">{opt.label}</span>
+                    <DynamicIcon name={opt.key} className="h-4.5 w-4.5" />
                   </button>
                 ))}
               </div>

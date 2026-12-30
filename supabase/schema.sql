@@ -133,7 +133,11 @@ BEGIN
       (target_user_id, 'Kesehatan', 'EXPENSE', '#ef4444', 'heart-pulse'),
       (target_user_id, 'Hiburan', 'EXPENSE', '#8b5cf6', 'film'),
       (target_user_id, 'Pendidikan', 'EXPENSE', '#06b6d4', 'graduation-cap'),
-      (target_user_id, 'Pengeluaran Lainnya', 'EXPENSE', '#64748b', 'tag');
+      (target_user_id, 'Kecantikan', 'EXPENSE', '#ec4899', 'scissors'),
+      (target_user_id, 'Pakaian', 'EXPENSE', '#8b5cf6', 'shirt'),
+      (target_user_id, 'Rumah', 'EXPENSE', '#0ea5e9', 'home'),
+      (target_user_id, 'Sosial', 'EXPENSE', '#f97316', 'heart'),
+      (target_user_id, 'Hadiah', 'EXPENSE', '#eab308', 'gift');
   END IF;
 END;
 $$;

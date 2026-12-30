@@ -51,6 +51,21 @@ export default function TrendsPage() {
 
   const [range, setRange] = useState<RangeOption>(12);
   const [includeIncidental, setIncludeIncidental] = useState(false);
+  const [chartAnimPhase, setChartAnimPhase] = useState(0);
+
+  function handleRangeChange(next: RangeOption) {
+    if (next === range) return;
+    setRange(next);
+    setChartAnimPhase((p) => p + 1);
+  }
+
+  function handleIncidentalChange(checked: boolean) {
+    setIncludeIncidental(checked);
+    setChartAnimPhase((p) => p + 1);
+  }
+
+  const chartCardAnim =
+    chartAnimPhase % 2 === 0 ? "animate-card-in" : "animate-card-in-alt";
 
   const chartColors = useMemo(
     () => ({
@@ -130,7 +145,7 @@ export default function TrendsPage() {
             <button
               key={opt.value}
               type="button"
-              onClick={() => setRange(opt.value)}
+              onClick={() => handleRangeChange(opt.value)}
               className={`relative z-10 h-8 rounded-md px-3 font-semibold transition-colors duration-200 ${
                 range === opt.value
                   ? "bg-[#3B82F6]/15 text-[#3B82F6] sm:bg-transparent"
@@ -146,20 +161,18 @@ export default function TrendsPage() {
           <input
             type="checkbox"
             checked={includeIncidental}
-            onChange={(e) => setIncludeIncidental(e.target.checked)}
+            onChange={(e) => handleIncidentalChange(e.target.checked)}
             className="h-4 w-4 rounded border-[var(--color-border)] accent-[#f59e0b]"
           />
           <span>Sertakan pengeluaran insidental</span>
         </label>
       </div>
 
-      {/* Seluruh Konten Ringkasan & Grafik (muat ulang animasi saat ganti filter) */}
+      {/* Unified Summary Cards (muat ulang ringan saat ganti filter; grafik tetap mounted agar Recharts transisi halus) */}
       <div
         key={`${range}-${includeIncidental}`}
-        className="animate-field-in space-y-6"
+        className="animate-field-in grid grid-cols-1 gap-4 sm:grid-cols-3"
       >
-      {/* Unified Summary Cards — matching Dashboard & Transactions */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div
           className="animate-card-in tactile-card min-w-0 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[#3B82F6]/45"
           style={{ animationDelay: "0ms" }}
@@ -228,7 +241,7 @@ export default function TrendsPage() {
 
       {/* Grafik 1: Tren Pengeluaran */}
       <section
-        className="animate-card-in tactile-card p-6"
+        className={`${chartCardAnim} tactile-card p-6`}
         style={{ animationDelay: "120ms" }}
       >
         <div className="mb-5 flex items-center justify-between gap-3">
@@ -338,7 +351,7 @@ export default function TrendsPage() {
 
       {/* Grafik 2: Tren Pemasukan */}
       <section
-        className="animate-card-in tactile-card p-6"
+        className={`${chartCardAnim} tactile-card p-6`}
         style={{ animationDelay: "180ms" }}
       >
         <div className="mb-5 flex items-center justify-between gap-3">
@@ -444,7 +457,7 @@ export default function TrendsPage() {
 
       {/* Grafik 3: Tren Jumlah Saldo */}
       <section
-        className="animate-card-in tactile-card p-6"
+        className={`${chartCardAnim} tactile-card p-6`}
         style={{ animationDelay: "240ms" }}
       >
         <div className="mb-5 flex items-center justify-between gap-3">
@@ -547,7 +560,6 @@ export default function TrendsPage() {
           </div>
         )}
       </section>
-      </div>
     </div>
   );
 }
