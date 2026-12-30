@@ -39,6 +39,7 @@ import {
 } from "@/lib/finance";
 import { TransactionModal } from "@/components/TransactionModal";
 import { ThemeToggle } from "@/components/ThemeProvider";
+import { BalanceToggle } from "@/components/ui/BalanceToggle";
 import { SakuinLogo } from "@/components/ui/SakuinLogo";
 import { ModalPortal } from "@/components/ui/ModalPortal";
 import {
@@ -696,20 +697,12 @@ export function AppShell({
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-bg)]/95 px-4 md:hidden">
           <SakuinLogo size={28} showWordmark />
           <div className="flex items-center gap-2">
+            <BalanceToggle
+              show={showBalance}
+              onToggle={toggleShowBalance}
+              compact
+            />
             <ThemeToggle compact />
-            <button
-              type="button"
-              onClick={handleSignOut}
-              disabled={loggingOut}
-              className="flex h-10 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)] active:scale-[0.98] disabled:opacity-60"
-            >
-              {loggingOut ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
-              )}
-              Keluar
-            </button>
           </div>
         </header>
 
@@ -938,6 +931,25 @@ export function AppShell({
               >
                 <KeyRound className="h-4.5 w-4.5 shrink-0" strokeWidth={1.7} />
                 <span>Ganti Kata Sandi</span>
+              </button>
+
+              <div className="my-2 border-t border-[var(--color-border)]" />
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileSettingOpen(false);
+                  void handleSignOut();
+                }}
+                disabled={loggingOut}
+                className="flex h-12 w-full items-center gap-3 rounded-xl border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] px-4 text-left text-sm font-medium text-[var(--color-expense)] transition-opacity hover:opacity-90 active:scale-[0.99] disabled:opacity-60"
+              >
+                {loggingOut ? (
+                  <Loader2 className="h-4.5 w-4.5 shrink-0 animate-spin" />
+                ) : (
+                  <LogOut className="h-4.5 w-4.5 shrink-0" strokeWidth={1.7} />
+                )}
+                <span>Keluar dari Akun</span>
               </button>
             </div>
           </div>

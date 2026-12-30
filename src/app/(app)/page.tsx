@@ -418,7 +418,7 @@ export default function DashboardPage() {
       >
       {/* Alert Target Pengeluaran Melebihi Batas */}
       {budgetProgress && budgetProgress.status === "over" && (
-        <div className="flex items-start justify-between gap-3 rounded-xl border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] p-4">
+        <div className="flex flex-col gap-3 rounded-xl border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] p-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-3">
             <AlertTriangle
               className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-expense)]"
@@ -438,7 +438,7 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={openBudgetModal}
-            className="shrink-0 rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-card-top)] px-3 py-1.5 text-xs font-medium text-[var(--color-expense)] transition-colors hover:opacity-90"
+            className="inline-flex h-9 w-full shrink-0 items-center justify-center rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-card-top)] px-3 text-xs font-medium text-[var(--color-expense)] transition-colors hover:opacity-90 sm:w-auto"
           >
             Ubah Target
           </button>
@@ -447,7 +447,7 @@ export default function DashboardPage() {
 
       {/* Alert Mendekati Target (>= 80%) */}
       {budgetProgress && budgetProgress.status === "warning" && (
-        <div className="flex items-start justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 p-4">
+        <div className="flex flex-col gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 p-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-3">
             <AlertTriangle
               className="mt-0.5 h-5 w-5 shrink-0 text-amber-500"
@@ -466,17 +466,17 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={openBudgetModal}
-            className="shrink-0 rounded-lg border border-amber-500/35 bg-[var(--color-card-top)] px-3 py-1.5 text-xs font-medium text-amber-500 transition-colors hover:opacity-90"
+            className="inline-flex h-9 w-full shrink-0 items-center justify-center rounded-lg border border-amber-500/35 bg-[var(--color-card-top)] px-3 text-xs font-medium text-amber-500 transition-colors hover:opacity-90 sm:w-auto"
           >
             Ubah Target
           </button>
         </div>
       )}
 
-      {/* Unified KPI Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Unified KPI Grid (2 kolom di mobile + Total Saldo & Selisih full width) */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <div
-          className="animate-card-in tactile-card min-w-0 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[#3B82F6]/45"
+          className="animate-card-in tactile-card col-span-2 min-w-0 p-4 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[#3B82F6]/45 sm:col-span-1 sm:p-5"
           style={{ animationDelay: "0ms" }}
         >
           <div className="flex items-center justify-between gap-2">
@@ -501,7 +501,7 @@ export default function DashboardPage() {
         </div>
 
         <div
-          className="animate-card-in tactile-card min-w-0 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-income-border)]"
+          className="animate-card-in tactile-card min-w-0 p-4 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-income-border)] sm:p-5"
           style={{ animationDelay: "50ms" }}
         >
           <div className="flex items-center justify-between gap-2">
@@ -519,7 +519,7 @@ export default function DashboardPage() {
         </div>
 
         <div
-          className="animate-card-in tactile-card min-w-0 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-expense-border)]"
+          className="animate-card-in tactile-card min-w-0 p-4 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-expense-border)] sm:p-5"
           style={{ animationDelay: "100ms" }}
         >
           <div className="flex items-center justify-between gap-2">
@@ -539,7 +539,7 @@ export default function DashboardPage() {
         </div>
 
         <div
-          className="animate-card-in tactile-card min-w-0 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)]"
+          className="animate-card-in tactile-card col-span-2 min-w-0 p-4 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)] sm:col-span-1 sm:p-5"
           style={{ animationDelay: "150ms" }}
         >
           <div className="flex items-center justify-between gap-2">

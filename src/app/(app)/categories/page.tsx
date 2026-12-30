@@ -163,7 +163,7 @@ export default function CategoriesPage() {
       </div>
 
       {/* Tabs Pengeluaran vs Pemasukan */}
-      <div className="relative inline-grid grid-cols-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+      <div className="relative grid w-full grid-cols-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px] sm:inline-grid sm:w-auto">
         <span
           aria-hidden="true"
           className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-md transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${

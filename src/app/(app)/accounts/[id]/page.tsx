@@ -310,7 +310,7 @@ export default function AccountDetailPage() {
           <button
             type="button"
             onClick={() => openTransactionModal(null)}
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:scale-[0.98] sm:w-auto"
+            className="hidden h-10 items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_18px_-6px_rgba(59,130,246,0.55)] transition-[background-color,transform] duration-150 hover:bg-[#2563EB] active:scale-[0.98] sm:inline-flex"
           >
             <Plus className="h-4 w-4" strokeWidth={1.75} />
             Catat Transaksi
@@ -338,10 +338,10 @@ export default function AccountDetailPage() {
         key={`${dateMode}-${month}-${startDate}-${endDate}-${categoryId}`}
         className="animate-field-in space-y-6"
       >
-      {/* 3 Kartu Ringkasan Periode */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {/* 3 Kartu Ringkasan Periode (2 kolom di mobile + Saldo Akhir full width) */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <div
-          className="animate-card-in tactile-card min-w-0 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[#3B82F6]/45"
+          className="animate-card-in tactile-card col-span-2 min-w-0 p-4 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[#3B82F6]/45 sm:col-span-1 sm:p-5"
           style={{ animationDelay: "0ms" }}
         >
           <div className="flex items-center justify-between gap-2">
