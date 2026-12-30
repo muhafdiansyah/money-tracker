@@ -6,7 +6,7 @@ import {
   withPersistentCookieOptions,
 } from "@/lib/supabase/cookies";
 
-const PUBLIC_PATHS = ["/login", "/auth"];
+const PUBLIC_PATHS = ["/welcome", "/login", "/auth"];
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some(
@@ -72,7 +72,7 @@ export async function updateSession(request: NextRequest) {
   // Lindungi semua route aplikasi dari pengguna yang belum login
   if (!claims && !isPublic) {
     const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
+    loginUrl.pathname = "/welcome";
     if (pathname !== "/") {
       loginUrl.searchParams.set("next", pathname);
     }
@@ -81,8 +81,8 @@ export async function updateSession(request: NextRequest) {
     return redirectResponse;
   }
 
-  // Jika sudah login dan membuka /login, arahkan ke dashboard (atau ?next= yang aman)
-  if (claims && pathname === "/login") {
+  // Jika sudah login dan membuka /welcome atau /login, arahkan ke dashboard (atau ?next= yang aman)
+  if (claims && (pathname === "/welcome" || pathname === "/login")) {
     const nextPath = sanitizeNextPath(request.nextUrl.searchParams.get("next"));
     const targetUrl = request.nextUrl.clone();
     targetUrl.pathname = nextPath;

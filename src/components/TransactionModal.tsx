@@ -492,12 +492,12 @@ export function TransactionModal({
                       {aiStatus === "ready" ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-income-border)] bg-[var(--color-income-bg)] px-2 py-0.5 font-mono text-[9px] font-semibold text-[var(--color-income)]">
                           <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-income)]" />
-                          AI Siap
+                          AI On
                         </span>
                       ) : aiStatus === "unconfigured" ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/12 px-2 py-0.5 font-mono text-[9px] font-semibold text-amber-500">
                           <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                          Konfigurasi AI Belum Siap
+                          Konfigurasi AI Off
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-nested)] px-2 py-0.5 font-mono text-[9px] text-[var(--color-text-muted)]">
@@ -864,8 +864,8 @@ export function TransactionModal({
                   Belum ada kategori. Tambahkan di menu Kategori
                 </p>
               ) : (
-                <div className="max-h-[136px] overflow-y-auto pr-1">
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="max-h-[336px] overflow-y-auto pr-1">
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                     {filteredCategories
                       .filter((c) =>
                         !catQuery.trim()
@@ -881,14 +881,15 @@ export function TransactionModal({
                             key={cat.id}
                             type="button"
                             onClick={() => setCategoryId(cat.id)}
-                            className={`flex h-10 items-center gap-2 rounded-lg border px-2.5 text-left text-xs transition-colors ${
+                            title={cat.name}
+                            className={`flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border px-1.5 py-2 text-center transition-colors ${
                               selected
                                 ? "border-[#3B82F6] bg-[#3B82F6]/15 font-medium text-[var(--color-text-primary)]"
                                 : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"
                             }`}
                           >
                             <span
-                              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                               style={{
                                 backgroundColor: `${cat.color}1c`,
                                 color: cat.color,
@@ -896,10 +897,12 @@ export function TransactionModal({
                             >
                               <DynamicIcon
                                 name={cat.icon}
-                                className="h-3.5 w-3.5"
+                                className="h-4 w-4"
                               />
                             </span>
-                            <span className="truncate">{cat.name}</span>
+                            <span className="w-full truncate text-[11px] leading-tight">
+                              {cat.name}
+                            </span>
                           </button>
                         );
                       })}
@@ -909,13 +912,13 @@ export function TransactionModal({
             </div>
           )}
 
-          {/* Grid Pilih Sumber Dana (dengan ikon seperti kategori, tanpa saldo) */}
+          {/* Grid Pilih Sumber Dana (box persegi dengan logo & label, tanpa saldo) */}
           <div>
             <div className="mb-2 flex items-center justify-between gap-2">
               <label className="tactile-label">
                 {type === "TRANSFER" ? "Dari Sumber Dana" : "Sumber Dana"}
               </label>
-              {activeAccounts.length > 6 && (
+              {activeAccounts.length > 8 && (
                 <div className="relative w-36 sm:w-44">
                   <Search
                     className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-muted)]"
@@ -936,8 +939,8 @@ export function TransactionModal({
                 Belum ada sumber dana aktif
               </p>
             ) : (
-              <div className="max-h-[136px] overflow-y-auto pr-1">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className="max-h-[336px] overflow-y-auto pr-1">
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                   {activeAccounts
                     .filter((a) =>
                       !accQuery.trim()
@@ -961,14 +964,15 @@ export function TransactionModal({
                               setToAccountId(alt?.id ?? "");
                             }
                           }}
-                          className={`flex h-10 items-center gap-2 rounded-lg border px-2.5 text-left text-xs transition-colors ${
+                          title={acc.name}
+                          className={`flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border px-1.5 py-2 text-center transition-colors ${
                             selected
                               ? "border-[#3B82F6] bg-[#3B82F6]/15 font-medium text-[var(--color-text-primary)]"
                               : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"
                           }`}
                         >
                           <span
-                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                             style={{
                               backgroundColor: `${acc.color}1c`,
                               color: acc.color,
@@ -976,10 +980,12 @@ export function TransactionModal({
                           >
                             <DynamicIcon
                               name={acc.icon}
-                              className="h-3.5 w-3.5"
+                              className="h-5 w-5"
                             />
                           </span>
-                          <span className="truncate">{acc.name}</span>
+                          <span className="w-full truncate text-[11px] leading-tight">
+                            {acc.name}
+                          </span>
                         </button>
                       );
                     })}
@@ -991,8 +997,8 @@ export function TransactionModal({
           {type === "TRANSFER" && (
             <div>
               <label className="tactile-label mb-2 block">Ke Sumber Dana</label>
-              <div className="max-h-[136px] overflow-y-auto pr-1">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className="max-h-[336px] overflow-y-auto pr-1">
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                   {activeAccounts
                     .filter((a) => a.id !== accountId)
                     .map((acc) => {
@@ -1002,14 +1008,15 @@ export function TransactionModal({
                           key={acc.id}
                           type="button"
                           onClick={() => setToAccountId(acc.id)}
-                          className={`flex h-10 items-center gap-2 rounded-lg border px-2.5 text-left text-xs transition-colors ${
+                          title={acc.name}
+                          className={`flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border px-1.5 py-2 text-center transition-colors ${
                             selected
                               ? "border-[#3B82F6] bg-[#3B82F6]/15 font-medium text-[var(--color-text-primary)]"
                               : "border-[var(--color-border)] bg-[var(--color-nested)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)]"
                           }`}
                         >
                           <span
-                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                             style={{
                               backgroundColor: `${acc.color}1c`,
                               color: acc.color,
@@ -1017,10 +1024,12 @@ export function TransactionModal({
                           >
                             <DynamicIcon
                               name={acc.icon}
-                              className="h-3.5 w-3.5"
+                              className="h-5 w-5"
                             />
                           </span>
-                          <span className="truncate">{acc.name}</span>
+                          <span className="w-full truncate text-[11px] leading-tight">
+                            {acc.name}
+                          </span>
                         </button>
                       );
                     })}

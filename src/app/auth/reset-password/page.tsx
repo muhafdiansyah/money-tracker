@@ -183,7 +183,7 @@ export default function ResetPasswordPage() {
 
               <div className="text-center">
                 <Link
-                  href="/login"
+                  href="/welcome"
                   className="font-mono text-xs text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
                 >
                   Kembali ke halaman masuk

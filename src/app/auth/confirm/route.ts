@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  redirectTo.pathname = "/login";
+  redirectTo.pathname = "/welcome";
   redirectTo.searchParams.set("error", "confirm_failed");
   return NextResponse.redirect(redirectTo);
 }
