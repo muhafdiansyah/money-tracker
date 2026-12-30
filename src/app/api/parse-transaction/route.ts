@@ -33,9 +33,10 @@ export interface ParsedTransactionDraft {
 }
 
 const GEMINI_MODELS = [
-  "gemini-2.5-flash-lite",
-  "gemini-2.5-flash",
-  "gemini-2.0-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-flash-lite-latest",
+  "gemini-3.5-flash",
+  "gemini-flash-latest",
 ];
 
 export async function GET() {
@@ -173,6 +174,8 @@ Kembalikan HANYA objek JSON valid dengan format:
     ];
 
     outer: for (const buildEndpoint of endpointsToTry) {
+      let shouldTryNextEndpoint = false;
+
       for (const model of GEMINI_MODELS) {
         const endpoint = buildEndpoint(model);
         const isAiStudio = endpoint.includes("generativelanguage.googleapis.com");
@@ -193,10 +196,19 @@ Kembalikan HANYA objek JSON valid dengan format:
 
         if (res.ok) {
           const payload = await res.json();
-          const candidateText =
-            payload?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (typeof candidateText === "string" && candidateText.trim()) {
-            rawText = candidateText.trim();
+          const parts = payload?.candidates?.[0]?.content?.parts;
+          const candidateText = Array.isArray(parts)
+            ? parts
+                .filter(
+                  (part: { thought?: boolean; text?: string }) =>
+                    !part?.thought && typeof part?.text === "string"
+                )
+                .map((part: { text?: string }) => part.text ?? "")
+                .join("")
+                .trim()
+            : "";
+          if (candidateText) {
+            rawText = candidateText;
             break outer;
           }
           console.error(
@@ -223,14 +235,19 @@ Kembalikan HANYA objek JSON valid dengan format:
           );
         }
 
-        // Jika 401/403, langsung lompat ke endpoint berikutnya (jika masih ada)
+        // Jika 401/403, coba endpoint alternatif (Vertex AI Express Mode) jika tersedia
         if (res.status === 401 || res.status === 403) {
+          shouldTryNextEndpoint = true;
           break;
         }
 
         if (res.status !== 404 && res.status !== 400 && res.status < 500) {
           break outer;
         }
+      }
+
+      if (!shouldTryNextEndpoint) {
+        break;
       }
     }
 
