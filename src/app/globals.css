@@ -37,6 +37,11 @@
   --color-card-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08);
   --color-card-highlight: rgba(255, 255, 255, 0.9);
   --color-tooltip-bg: #ffffff;
+  --color-logo-bg: #eff6ff;
+  --color-logo-border: rgba(37, 99, 235, 0.22);
+  --color-logo-primary: #0f172a;
+  --color-logo-accent: #2563eb;
+  --color-logo-dot: #d97757;
   --ease-tactile: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -70,6 +75,11 @@
   --color-card-shadow: 0 12px 32px -12px rgba(2, 6, 23, 0.85);
   --color-card-highlight: rgba(255, 255, 255, 0.06);
   --color-tooltip-bg: #0b1120;
+  --color-logo-bg: #0b1120;
+  --color-logo-border: rgba(255, 255, 255, 0.12);
+  --color-logo-primary: #ffffff;
+  --color-logo-accent: #3b82f6;
+  --color-logo-dot: #eab393;
 }
 
 /* Sinyal ke Samsung Internet / browser auto-dark bahwa website sudah menangani dark mode sendiri,
