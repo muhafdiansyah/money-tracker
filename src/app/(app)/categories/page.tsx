@@ -148,11 +148,6 @@ export default function CategoriesPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-nested)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--color-text-secondary)]">
-            <span>{expenseCategories.length + incomeCategories.length} KATEGORI</span>
-            <span className="opacity-50">/</span>
-            <span className="text-[#3B82F6]">CAT</span>
-          </div>
           <h1 className="text-[32px] font-medium leading-[1.08] tracking-tight text-[var(--color-text-primary)]">
             Kategori
           </h1>
@@ -168,13 +163,25 @@ export default function CategoriesPage() {
       </div>
 
       {/* Tabs Pengeluaran vs Pemasukan */}
-      <div className="inline-grid grid-cols-2 gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+      <div className="relative inline-grid grid-cols-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-md transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            activeTab === "EXPENSE"
+              ? "bg-[var(--color-expense-bg)]"
+              : "bg-[var(--color-income-bg)]"
+          }`}
+          style={{
+            transform:
+              activeTab === "EXPENSE" ? "translateX(0%)" : "translateX(100%)",
+          }}
+        />
         <button
           type="button"
           onClick={() => setActiveTab("EXPENSE")}
-          className={`flex h-9 items-center justify-center gap-2 rounded-md px-4 font-semibold transition-colors ${
+          className={`relative z-10 flex h-9 items-center justify-center gap-2 rounded-md px-4 font-semibold transition-colors duration-200 ${
             activeTab === "EXPENSE"
-              ? "bg-[var(--color-expense-bg)] text-[var(--color-expense)]"
+              ? "text-[var(--color-expense)]"
               : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
           }`}
         >
@@ -188,9 +195,9 @@ export default function CategoriesPage() {
         <button
           type="button"
           onClick={() => setActiveTab("INCOME")}
-          className={`flex h-9 items-center justify-center gap-2 rounded-md px-4 font-semibold transition-colors ${
+          className={`relative z-10 flex h-9 items-center justify-center gap-2 rounded-md px-4 font-semibold transition-colors duration-200 ${
             activeTab === "INCOME"
-              ? "bg-[var(--color-income-bg)] text-[var(--color-income)]"
+              ? "text-[var(--color-income)]"
               : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
           }`}
         >
@@ -225,11 +232,15 @@ export default function CategoriesPage() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleCategories.map((cat) => (
+        <div
+          key={activeTab}
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          {visibleCategories.map((cat, idx) => (
             <div
               key={cat.id}
-              className="tactile-card flex h-20 items-center justify-between px-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)]"
+              className="animate-field-in tactile-card flex h-20 items-center justify-between px-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-strong)]"
+              style={{ animationDelay: `${Math.min(idx * 45, 360)}ms` }}
             >
               <div className="flex min-w-0 items-center gap-3">
                 <span

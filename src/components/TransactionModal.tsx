@@ -492,7 +492,7 @@ export function TransactionModal({
                       ) : aiStatus === "unconfigured" ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/12 px-2 py-0.5 font-mono text-[9px] font-semibold text-amber-500">
                           <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                          API Key Belum Diatur
+                          Konfigurasi AI Belum Siap
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-nested)] px-2 py-0.5 font-mono text-[9px] text-[var(--color-text-muted)]">
@@ -699,13 +699,31 @@ export function TransactionModal({
           )}
 
           {/* Switcher Tipe Transaksi */}
-          <div className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+          <div className="relative grid grid-cols-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(33.333%-2.67px)] rounded-md transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                type === "EXPENSE"
+                  ? "bg-[var(--color-expense-bg)]"
+                  : type === "INCOME"
+                    ? "bg-[var(--color-income-bg)]"
+                    : "bg-[#3B82F6]/15"
+              }`}
+              style={{
+                transform:
+                  type === "EXPENSE"
+                    ? "translateX(0%)"
+                    : type === "INCOME"
+                      ? "translateX(100%)"
+                      : "translateX(200%)",
+              }}
+            />
             <button
               type="button"
               onClick={() => handleTypeChange("EXPENSE")}
-              className={`flex h-9 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors ${
+              className={`relative z-10 flex h-9 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors duration-200 ${
                 type === "EXPENSE"
-                  ? "bg-[var(--color-expense-bg)] text-[var(--color-expense)]"
+                  ? "text-[var(--color-expense)]"
                   : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
               }`}
             >
@@ -715,9 +733,9 @@ export function TransactionModal({
             <button
               type="button"
               onClick={() => handleTypeChange("INCOME")}
-              className={`flex h-9 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors ${
+              className={`relative z-10 flex h-9 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors duration-200 ${
                 type === "INCOME"
-                  ? "bg-[var(--color-income-bg)] text-[var(--color-income)]"
+                  ? "text-[var(--color-income)]"
                   : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
               }`}
             >
@@ -727,9 +745,9 @@ export function TransactionModal({
             <button
               type="button"
               onClick={() => handleTypeChange("TRANSFER")}
-              className={`flex h-9 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors ${
+              className={`relative z-10 flex h-9 items-center justify-center gap-1.5 rounded-md font-semibold transition-colors duration-200 ${
                 type === "TRANSFER"
-                  ? "bg-[#3B82F6]/15 text-[#3B82F6]"
+                  ? "text-[#3B82F6]"
                   : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
               }`}
             >

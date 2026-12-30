@@ -77,7 +77,7 @@ export function exportTransactionsToXLSX(
   const totals = computeTotals(transactions);
 
   const summaryRows = [
-    ["Laporan Transaksi DompetKu"],
+    ["Laporan Transaksi Sakuin"],
     ["Periode", meta.periodLabel],
     ["Akun", meta.userName || "User"],
     ["Filter", meta.filterSummary || "Semua"],
@@ -110,7 +110,7 @@ export function exportTransactionsToXLSX(
   XLSX.utils.book_append_sheet(wb, wsSummary, "Ringkasan");
   XLSX.utils.book_append_sheet(wb, wsData, "Transaksi");
 
-  const filename = `dompetku-transaksi-${sanitizeFilename(meta.periodLabel) || "export"}.xlsx`;
+  const filename = `sakuin-transaksi-${sanitizeFilename(meta.periodLabel) || "export"}.xlsx`;
   XLSX.writeFile(wb, filename);
 }
 
@@ -124,7 +124,7 @@ export function exportTransactionsToPDF(
   // Header
   doc.setFontSize(16);
   doc.setTextColor(15, 23, 42);
-  doc.text("DompetKu — Laporan Riwayat Transaksi", 14, 16);
+  doc.text("Sakuin — Laporan Riwayat Transaksi", 14, 16);
 
   doc.setFontSize(9.5);
   doc.setTextColor(71, 85, 105);
@@ -202,6 +202,6 @@ export function exportTransactionsToPDF(
     margin: { left: 14, right: 14 },
   });
 
-  const filename = `dompetku-transaksi-${sanitizeFilename(meta.periodLabel) || "export"}.pdf`;
+  const filename = `sakuin-transaksi-${sanitizeFilename(meta.periodLabel) || "export"}.pdf`;
   doc.save(filename);
 }

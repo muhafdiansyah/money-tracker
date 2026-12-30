@@ -1,4 +1,4 @@
-# DompetKu — Tracker Keuangan Pribadi
+# Sakuin — Tracker Keuangan Pribadi
 
 Aplikasi web responsif (*mobile-first* & PWA-ready) untuk mencatat transaksi harian, mengelola kategori pemasukan & pengeluaran, memantau saldo seluruh sumber dana (Bank, E-Wallet, Investasi, Lainnya), menetapkan target pengeluaran rutin bulanan, serta menganalisis tren keuangan multi-periode melalui dashboard interaktif bertema *Tactile Analytics Interface* (mendukung **Light & Dark Mode**).
 
@@ -6,7 +6,7 @@ Aplikasi web responsif (*mobile-first* & PWA-ready) untuk mencatat transaksi har
 
 ## Dokumentasi Fitur Lengkap (A–Z)
 
-Berikut penjelasan mendetail seluruh fitur yang tersedia di **DompetKu**, mulai dari cara kerja, aturan perhitungan, hingga integrasi antar halaman.
+Berikut penjelasan mendetail seluruh fitur yang tersedia di **Sakuin**, mulai dari cara kerja, aturan perhitungan, hingga integrasi antar halaman.
 
 ---
 
@@ -203,7 +203,7 @@ Klik salah satu baris akun pada halaman **Sumber Dana** untuk membuka halaman mu
 
 ```mermaid
 flowchart TD
-    A["Pengguna membuka DompetKu"] --> B{"Sesi Supabase aktif?<br/>(Cookie persisten 30 hari)"}
+    A["Pengguna membuka Sakuin"] --> B{"Sesi Supabase aktif?<br/>(Cookie persisten 30 hari)"}
     B -- "Tidak" --> C["Halaman Login (/login)"]
     C --> C1["Masuk (Email & Password)"]
     C --> C2["Daftar Baru (Nama, Email, Password)"]

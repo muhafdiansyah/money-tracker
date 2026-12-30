@@ -110,10 +110,6 @@ export default function TrendsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-nested)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--color-text-secondary)]">
-            <LineChart className="h-3.5 w-3.5 text-[#3B82F6]" strokeWidth={1.6} />
-            <span>Analisis Multi-Periode</span>
-          </div>
           <h1 className="text-[32px] font-medium leading-[1.08] tracking-tight text-[var(--color-text-primary)]">
             Tren Keuangan
           </h1>
@@ -122,15 +118,22 @@ export default function TrendsPage() {
 
       {/* Filter Rentang Waktu & Mode Insidental */}
       <div className="tactile-card flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+        <div className="relative grid grid-cols-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px] sm:grid-cols-6">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-1 left-1 top-1 hidden w-[calc(16.666%-1.33px)] rounded-md bg-[#3B82F6]/15 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:block"
+            style={{
+              transform: `translateX(${Math.max(0, RANGE_OPTIONS.findIndex((o) => o.value === range)) * 100}%)`,
+            }}
+          />
           {RANGE_OPTIONS.map((opt) => (
             <button
               key={opt.value}
               type="button"
               onClick={() => setRange(opt.value)}
-              className={`h-8 rounded-md px-3 font-semibold transition-colors ${
+              className={`relative z-10 h-8 rounded-md px-3 font-semibold transition-colors duration-200 ${
                 range === opt.value
-                  ? "bg-[#3B82F6]/15 text-[#3B82F6]"
+                  ? "bg-[#3B82F6]/15 text-[#3B82F6] sm:bg-transparent"
                   : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
               }`}
             >
@@ -150,6 +153,11 @@ export default function TrendsPage() {
         </label>
       </div>
 
+      {/* Seluruh Konten Ringkasan & Grafik (muat ulang animasi saat ganti filter) */}
+      <div
+        key={`${range}-${includeIncidental}`}
+        className="animate-field-in space-y-6"
+      >
       {/* Unified Summary Cards — matching Dashboard & Transactions */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div
@@ -219,7 +227,10 @@ export default function TrendsPage() {
       </div>
 
       {/* Grafik 1: Tren Pengeluaran */}
-      <section className="tactile-card p-6">
+      <section
+        className="animate-card-in tactile-card p-6"
+        style={{ animationDelay: "120ms" }}
+      >
         <div className="mb-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] text-[var(--color-expense)]">
@@ -326,7 +337,10 @@ export default function TrendsPage() {
       </section>
 
       {/* Grafik 2: Tren Pemasukan */}
-      <section className="tactile-card p-6">
+      <section
+        className="animate-card-in tactile-card p-6"
+        style={{ animationDelay: "180ms" }}
+      >
         <div className="mb-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--color-income-border)] bg-[var(--color-income-bg)] text-[var(--color-income)]">
@@ -429,7 +443,10 @@ export default function TrendsPage() {
       </section>
 
       {/* Grafik 3: Tren Jumlah Saldo */}
-      <section className="tactile-card p-6">
+      <section
+        className="animate-card-in tactile-card p-6"
+        style={{ animationDelay: "240ms" }}
+      >
         <div className="mb-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#3B82F6]/25 bg-[#3B82F6]/12 text-[#3B82F6]">
@@ -530,6 +547,7 @@ export default function TrendsPage() {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }

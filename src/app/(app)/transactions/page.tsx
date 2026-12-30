@@ -229,11 +229,6 @@ export default function TransactionsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-nested)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--color-text-secondary)]">
-            <span>{periodLabel}</span>
-            <span className="opacity-50">/</span>
-            <span className="text-[#3B82F6]">TXN</span>
-          </div>
           <h1 className="text-[32px] font-medium leading-[1.08] tracking-tight text-[var(--color-text-primary)]">
             Transaksi
           </h1>
@@ -288,7 +283,27 @@ export default function TransactionsPage() {
       {/* Filter Tipe + Search */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-wrap gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+          <div className="relative grid grid-cols-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(25%-2px)] rounded-md transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                typeFilter === "EXPENSE"
+                  ? "bg-[var(--color-expense-bg)]"
+                  : typeFilter === "INCOME"
+                    ? "bg-[var(--color-income-bg)]"
+                    : "bg-[#3B82F6]/15"
+              }`}
+              style={{
+                transform:
+                  typeFilter === "ALL"
+                    ? "translateX(0%)"
+                    : typeFilter === "EXPENSE"
+                      ? "translateX(100%)"
+                      : typeFilter === "INCOME"
+                        ? "translateX(200%)"
+                        : "translateX(300%)",
+              }}
+            />
             {(
               [
                 { value: "ALL", label: "Semua" },
@@ -301,13 +316,13 @@ export default function TransactionsPage() {
                 key={item.value}
                 type="button"
                 onClick={() => setTypeFilter(item.value)}
-                className={`h-8 rounded-md px-3.5 font-semibold transition-colors ${
+                className={`relative z-10 h-8 rounded-md px-3 font-semibold transition-colors duration-200 ${
                   typeFilter === item.value
                     ? item.value === "EXPENSE"
-                      ? "bg-[var(--color-expense-bg)] text-[var(--color-expense)]"
+                      ? "text-[var(--color-expense)]"
                       : item.value === "INCOME"
-                        ? "bg-[var(--color-income-bg)] text-[var(--color-income)]"
-                        : "bg-[#3B82F6]/15 text-[#3B82F6]"
+                        ? "text-[var(--color-income)]"
+                        : "text-[#3B82F6]"
                     : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                 }`}
               >
@@ -316,7 +331,23 @@ export default function TransactionsPage() {
             ))}
           </div>
 
-          <div className="flex gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+          <div className="relative grid grid-cols-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-1 font-mono text-[11px]">
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(33.333%-2.67px)] rounded-md transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                incidentalFilter === "INCIDENTAL"
+                  ? "bg-amber-500/15"
+                  : "bg-[#3B82F6]/15"
+              }`}
+              style={{
+                transform:
+                  incidentalFilter === "ALL"
+                    ? "translateX(0%)"
+                    : incidentalFilter === "ROUTINE"
+                      ? "translateX(100%)"
+                      : "translateX(200%)",
+              }}
+            />
             {(
               [
                 { value: "ALL", label: "Semua Sifat" },
@@ -328,11 +359,11 @@ export default function TransactionsPage() {
                 key={item.value}
                 type="button"
                 onClick={() => setIncidentalFilter(item.value)}
-                className={`h-8 rounded-md px-2.5 font-semibold transition-colors ${
+                className={`relative z-10 h-8 rounded-md px-2.5 font-semibold transition-colors duration-200 ${
                   incidentalFilter === item.value
                     ? item.value === "INCIDENTAL"
-                      ? "bg-amber-500/15 text-amber-500"
-                      : "bg-[#3B82F6]/15 text-[#3B82F6]"
+                      ? "text-amber-500"
+                      : "text-[#3B82F6]"
                     : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                 }`}
               >
@@ -357,6 +388,11 @@ export default function TransactionsPage() {
         </div>
       </div>
 
+      {/* Konten Ringkasan + Daftar Transaksi (muat ulang animasi saat ganti pills/filter) */}
+      <div
+        key={`${dateMode}-${month}-${startDate}-${endDate}-${categoryId}-${typeFilter}-${incidentalFilter}`}
+        className="animate-field-in space-y-6"
+      >
       {/* Unified Summary Cards — matching Dashboard */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div
@@ -542,6 +578,7 @@ export default function TransactionsPage() {
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -339,12 +339,6 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-nested)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--color-text-secondary)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#3B82F6]" />
-            <span>{periodLabel}</span>
-            <span className="opacity-50">/</span>
-            <span className="text-[var(--color-income)]">LIVE</span>
-          </div>
           <h1 className="text-[32px] font-medium leading-[1.08] tracking-tight text-[var(--color-text-primary)] sm:text-[40px]">
             Ringkasan
           </h1>
@@ -384,6 +378,10 @@ export default function DashboardPage() {
         onEndDateChange={setEndDate}
       />
 
+      <div
+        key={`${dateMode}-${month}-${startDate}-${endDate}-${categoryId}`}
+        className="animate-field-in space-y-6"
+      >
       {/* Alert Target Pengeluaran Melebihi Batas */}
       {budgetProgress && budgetProgress.status === "over" && (
         <div className="flex items-start justify-between gap-3 rounded-xl border border-[var(--color-expense-border)] bg-[var(--color-expense-bg)] p-4">
@@ -714,13 +712,27 @@ export default function DashboardPage() {
             </div>
 
             {!selectedCategory && (
-              <div className="grid w-full grid-cols-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-0.5 font-mono text-[11px] sm:w-auto">
+              <div className="relative grid w-full grid-cols-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-0.5 font-mono text-[11px] sm:w-auto">
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute bottom-0.5 left-0.5 top-0.5 w-[calc(50%-2px)] rounded-md transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    breakdownType === "EXPENSE"
+                      ? "bg-[var(--color-expense-bg)]"
+                      : "bg-[var(--color-income-bg)]"
+                  }`}
+                  style={{
+                    transform:
+                      breakdownType === "EXPENSE"
+                        ? "translateX(0%)"
+                        : "translateX(100%)",
+                  }}
+                />
                 <button
                   type="button"
                   onClick={() => setBreakdownType("EXPENSE")}
-                  className={`rounded-md px-2.5 py-1.5 text-center transition-colors ${
+                  className={`relative z-10 rounded-md px-2.5 py-1.5 text-center transition-colors duration-200 ${
                     breakdownType === "EXPENSE"
-                      ? "bg-[var(--color-expense-bg)] font-semibold text-[var(--color-expense)]"
+                      ? "font-semibold text-[var(--color-expense)]"
                       : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                   }`}
                 >
@@ -729,9 +741,9 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => setBreakdownType("INCOME")}
-                  className={`rounded-md px-2.5 py-1.5 text-center transition-colors ${
+                  className={`relative z-10 rounded-md px-2.5 py-1.5 text-center transition-colors duration-200 ${
                     breakdownType === "INCOME"
-                      ? "bg-[var(--color-income-bg)] font-semibold text-[var(--color-income)]"
+                      ? "font-semibold text-[var(--color-income)]"
                       : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                   }`}
                 >
@@ -760,9 +772,13 @@ export default function DashboardPage() {
               </p>
             </div>
           ) : (
-            <div className="space-y-4">
-              {categoryBreakdown.map((item) => (
-                <div key={item.id} className="space-y-2">
+            <div key={breakdownType} className="animate-field-in space-y-4">
+              {categoryBreakdown.map((item, idx) => (
+                <div
+                  key={item.id}
+                  className="animate-field-in space-y-2"
+                  style={{ animationDelay: `${Math.min(idx * 45, 280)}ms` }}
+                >
                   <div className="flex items-center justify-between gap-2 text-sm">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span
@@ -1005,6 +1021,7 @@ export default function DashboardPage() {
             </div>
           )}
         </section>
+      </div>
       </div>
 
       {/* Modal Atur Target Pengeluaran Bulanan */}

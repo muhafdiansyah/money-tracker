@@ -319,6 +319,11 @@ export default function AccountDetailPage() {
         onEndDateChange={setEndDate}
       />
 
+      {/* Konten Ringkasan + Daftar Mutasi (muat ulang animasi saat ganti filter) */}
+      <div
+        key={`${dateMode}-${month}-${startDate}-${endDate}-${categoryId}`}
+        className="animate-field-in space-y-6"
+      >
       {/* 3 Kartu Ringkasan Periode */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div
@@ -519,6 +524,7 @@ export default function AccountDetailPage() {
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }

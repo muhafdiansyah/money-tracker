@@ -36,6 +36,7 @@ import {
 } from "@/lib/finance";
 import { TransactionModal } from "@/components/TransactionModal";
 import { ThemeToggle } from "@/components/ThemeProvider";
+import { SakuinLogo } from "@/components/ui/SakuinLogo";
 import { ModalPortal } from "@/components/ui/ModalPortal";
 import {
   ConfirmModal,
@@ -403,14 +404,7 @@ export function AppShell({
         {/* Desktop Sidebar */}
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-[var(--color-border)] bg-[var(--color-sidebar)] backdrop-blur-xl md:flex">
           <div className="flex h-16 items-center justify-between border-b border-[var(--color-border)] px-5">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#3B82F6] text-white shadow-[0_4px_12px_-4px_rgba(59,130,246,0.65)]">
-                <Wallet className="h-4 w-4" strokeWidth={1.75} />
-              </div>
-              <span className="text-[16px] font-medium leading-none tracking-tight text-[var(--color-text-primary)]">
-                DompetKu
-              </span>
-            </div>
+            <SakuinLogo size={32} showWordmark />
             <ThemeToggle compact />
           </div>
 
@@ -520,14 +514,7 @@ export function AppShell({
 
         {/* Mobile Sticky Header */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-sidebar)] px-4 backdrop-blur-xl md:hidden">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#3B82F6] text-white">
-              <Wallet className="h-3.5 w-3.5" strokeWidth={1.75} />
-            </div>
-            <span className="text-sm font-medium text-[var(--color-text-primary)]">
-              DompetKu
-            </span>
-          </div>
+          <SakuinLogo size={28} showWordmark />
           <div className="flex items-center gap-2">
             <ThemeToggle compact />
             <button

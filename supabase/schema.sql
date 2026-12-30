@@ -1,5 +1,5 @@
 -- =============================================================================
--- DompetKu (Money Tracker) - Skema Database Supabase (PostgreSQL)
+-- Sakuin (Money Tracker) - Skema Database Supabase (PostgreSQL)
 -- =============================================================================
 -- Jalankan seluruh script ini di Supabase Dashboard -> SQL Editor -> New Query
 -- =============================================================================

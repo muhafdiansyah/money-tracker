@@ -73,13 +73,21 @@ export function MonthCategoryFilter({
       {/* Mode Switcher + Filter Bulan / Rentang */}
       <div className="flex flex-wrap items-center gap-2">
         {supportsRange && (
-          <div className="flex shrink-0 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-0.5 font-mono text-[11px]">
+          <div className="relative grid shrink-0 grid-cols-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-nested)] p-0.5 font-mono text-[11px]">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0.5 left-0.5 top-0.5 w-[calc(50%-2px)] rounded-md bg-[#3B82F6]/15 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{
+                transform:
+                  dateMode === "MONTH" ? "translateX(0%)" : "translateX(100%)",
+              }}
+            />
             <button
               type="button"
               onClick={() => onDateModeChange?.("MONTH")}
-              className={`flex h-8 items-center gap-1.5 rounded-md px-2.5 font-semibold transition-colors ${
+              className={`relative z-10 flex h-8 items-center justify-center gap-1.5 rounded-md px-2.5 font-semibold transition-colors duration-200 ${
                 dateMode === "MONTH"
-                  ? "bg-[#3B82F6]/15 text-[#3B82F6]"
+                  ? "text-[#3B82F6]"
                   : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
               }`}
             >
@@ -89,9 +97,9 @@ export function MonthCategoryFilter({
             <button
               type="button"
               onClick={switchToRange}
-              className={`flex h-8 items-center gap-1.5 rounded-md px-2.5 font-semibold transition-colors ${
+              className={`relative z-10 flex h-8 items-center justify-center gap-1.5 rounded-md px-2.5 font-semibold transition-colors duration-200 ${
                 dateMode === "RANGE"
-                  ? "bg-[#3B82F6]/15 text-[#3B82F6]"
+                  ? "text-[#3B82F6]"
                   : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
               }`}
             >
@@ -102,7 +110,10 @@ export function MonthCategoryFilter({
         )}
 
         {dateMode === "RANGE" && supportsRange ? (
-          <div className="flex flex-1 flex-wrap items-center gap-2 sm:flex-none">
+          <div
+            key="date-range-inputs"
+            className="animate-field-in flex flex-1 flex-wrap items-center gap-2 sm:flex-none"
+          >
             <input
               type="date"
               value={startDate}
@@ -124,7 +135,10 @@ export function MonthCategoryFilter({
             />
           </div>
         ) : (
-          <div className="flex flex-1 items-center gap-2 sm:flex-none">
+          <div
+            key="date-month-inputs"
+            className="animate-field-in flex flex-1 items-center gap-2 sm:flex-none"
+          >
             <button
               type="button"
               onClick={() =>

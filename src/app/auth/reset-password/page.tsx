@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { ThemeToggle } from "@/components/ThemeProvider";
+import { SakuinLogo } from "@/components/ui/SakuinLogo";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -70,18 +71,16 @@ export default function ResetPasswordPage() {
       <div className="animate-tactile-in mx-auto w-full max-w-sm">
         <div className="mb-8">
           <div className="mb-3 flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#3B82F6] text-white shadow-[0_6px_16px_-4px_rgba(59,130,246,0.6)]">
-              <Wallet className="h-4.5 w-4.5" strokeWidth={1.75} />
-            </div>
+            <SakuinLogo size={36} />
             <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
-              DompetKu
+              Sakuin
             </span>
           </div>
           <h1 className="text-[28px] font-medium leading-[1.1] tracking-tight text-[var(--color-text-primary)]">
             Atur Kata Sandi Baru
           </h1>
           <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
-            Masukkan kata sandi baru untuk akun DompetKu Anda
+            Masukkan kata sandi baru untuk akun Sakuin Anda
           </p>
         </div>
 

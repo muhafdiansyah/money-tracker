@@ -90,7 +90,7 @@ export async function POST(request: Request) {
     const accounts = Array.isArray(body.accounts) ? body.accounts : [];
     const categories = Array.isArray(body.categories) ? body.categories : [];
 
-    const systemPrompt = `Anda adalah asisten parser transaksi keuangan pribadi Indonesia (Rupiah / IDR) untuk aplikasi DompetKu.
+    const systemPrompt = `Anda adalah asisten parser transaksi keuangan pribadi Indonesia (Rupiah / IDR) untuk aplikasi Sakuin.
 Tugas Anda: ubah catatan bahasa natural pengguna (baik 1 transaksi maupun banyak transaksi / bulk sekaligus) menjadi array JSON terstruktur.
 
 Tanggal hari ini: ${today} (format YYYY-MM-DD). Jika pengguna menulis tanggal tanpa tahun (misal "26 Des"), gunakan tahun dari tanggal hari ini (${today.slice(0, 4)}).

@@ -268,11 +268,6 @@ export default function AccountsPage() {
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-nested)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--color-text-secondary)]">
-            <span>{activeAccounts.length} AKTIF</span>
-            <span className="opacity-50">/</span>
-            <span className="text-[#3B82F6]">ACC</span>
-          </div>
           <h1 className="text-[32px] font-medium leading-[1.08] tracking-tight text-[var(--color-text-primary)]">
             Sumber dana
           </h1>

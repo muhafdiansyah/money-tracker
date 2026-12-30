@@ -16,14 +16,14 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DompetKu — Tracker Keuangan Pribadi",
+  title: "Sakuin — Tracker Keuangan Pribadi",
   description:
     "Catat transaksi, kelola kategori pemasukan dan pengeluaran, pantau sumber dana, dan analisis arus kas",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "DompetKu",
+    title: "Sakuin",
   },
   icons: {
     icon: "/icon.svg",
@@ -45,9 +45,8 @@ export const viewport: Viewport = {
 const themeInitScript = `
 (function() {
   try {
-    var saved = localStorage.getItem('dompetku-theme');
-    var dark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    if (dark) document.documentElement.classList.add('dark');
+    var saved = localStorage.getItem('sakuin-theme') || localStorage.getItem('dompetku-theme');
+    if (saved === 'dark') document.documentElement.classList.add('dark');
     else document.documentElement.classList.remove('dark');
   } catch (e) {}
 })();
@@ -61,7 +60,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${inter.variable} ${jetbrainsMono.variable} dark`}
+      className={`${inter.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <head>

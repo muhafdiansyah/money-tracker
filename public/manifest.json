@@ -1,11 +1,11 @@
 {
-  "name": "DompetKu — Tracker Keuangan",
-  "short_name": "DompetKu",
-  "description": "Aplikasi pencatat transaksi, sumber dana, kategori, dan dashboard keuangan pribadi.",
+  "name": "Sakuin — Tracker Keuangan",
+  "short_name": "Sakuin",
+  "description": "Aplikasi pencatat transaksi, mutasi sumber dana, target bulanan, analisis tren, dan AI quick-add keuangan pribadi.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#059669",
+  "background_color": "#020617",
+  "theme_color": "#0B1120",
   "orientation": "portrait-primary",
   "icons": [
     {

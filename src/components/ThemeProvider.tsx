@@ -19,7 +19,7 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-const STORAGE_KEY = "dompetku-theme";
+const STORAGE_KEY = "sakuin-theme";
 
 function applyThemeClass(theme: Theme) {
   const root = document.documentElement;
@@ -31,19 +31,18 @@ function applyThemeClass(theme: Theme) {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("dark");
+  const [theme, setThemeState] = useState<Theme>("light");
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(STORAGE_KEY) as Theme | null;
-    if (saved === "light" || saved === "dark") {
+    const saved = (window.localStorage.getItem(STORAGE_KEY) ||
+      window.localStorage.getItem("dompetku-theme")) as Theme | null;
+    if (saved === "dark" || saved === "light") {
       setThemeState(saved);
       applyThemeClass(saved);
       return;
     }
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const initial: Theme = prefersDark ? "dark" : "light";
-    setThemeState(initial);
-    applyThemeClass(initial);
+    setThemeState("light");
+    applyThemeClass("light");
   }, []);
 
   const setTheme = useCallback((next: Theme) => {

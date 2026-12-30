@@ -1,4 +1,5 @@
-import { Database, KeyRound, Terminal, Wallet } from "lucide-react";
+import { Database, KeyRound, Terminal } from "lucide-react";
+import { SakuinLogo } from "@/components/ui/SakuinLogo";
 
 export function SetupRequired() {
   return (
@@ -6,11 +7,9 @@ export function SetupRequired() {
       <div className="tactile-card w-full max-w-xl p-6">
         <div className="mb-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#3B82F6] text-white">
-              <Wallet className="h-4 w-4" strokeWidth={1.75} />
-            </div>
+            <SakuinLogo size={32} />
             <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
-              DompetKu / Setup
+              Sakuin / Setup
             </span>
           </div>
           <h1 className="mt-4 text-2xl font-medium text-[var(--color-text-primary)]">
